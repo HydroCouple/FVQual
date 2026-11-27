@@ -8,6 +8,10 @@
 #include <vector>
 
 #ifdef FVQual_HAVE_NETCDF
+// NetCDF is the SDK's copy when the SDK carries one (see src/CMakeLists.txt),
+// and every call into it holds the SDK's process-wide library lock.
+#include "hydrocouplesdk/io/iolibrarylock.h"
+
 #include <netcdf.h>
 #endif
 
@@ -84,6 +88,7 @@ LayeredUgridWriter::LayeredUgridWriter(std::filesystem::path path,
 LayeredUgridWriter::~LayeredUgridWriter()
 {
 #ifdef FVQual_HAVE_NETCDF
+    const std::lock_guard<std::recursive_mutex> lock(HydroCouple::SDK::IO::ioLibraryMutex());
     if (m_impl && m_impl->ncid >= 0)
         nc_close(m_impl->ncid);
 #endif
@@ -173,6 +178,7 @@ bool LayeredUgridWriter::available() noexcept
 
 int LayeredUgridWriter::initialize()
 {
+    const std::lock_guard<std::recursive_mutex> lock(HydroCouple::SDK::IO::ioLibraryMutex());
     Impl &impl = *m_impl;
 
     if (!impl.mesh.validate(impl.error))
@@ -532,6 +538,7 @@ int LayeredUgridWriter::initialize()
 
 int LayeredUgridWriter::write(const SDKIO::Snapshot &snapshot)
 {
+    const std::lock_guard<std::recursive_mutex> lock(HydroCouple::SDK::IO::ioLibraryMutex());
     Impl &impl = *m_impl;
 
     if (impl.ncid < 0)
@@ -605,6 +612,7 @@ int LayeredUgridWriter::write(const SDKIO::Snapshot &snapshot)
 
 int LayeredUgridWriter::finalize()
 {
+    const std::lock_guard<std::recursive_mutex> lock(HydroCouple::SDK::IO::ioLibraryMutex());
     Impl &impl = *m_impl;
 
     if (impl.ncid < 0)

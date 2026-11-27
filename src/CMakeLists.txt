@@ -103,9 +103,25 @@ if(FVQual_USE_NETCDF)
     target_compile_definitions(fvqual_core PRIVATE FVQual_HAVE_NETCDF)
 
     if(TARGET netCDF::netcdf)
-        target_link_libraries(fvqual_core PRIVATE netCDF::netcdf)
+        set(_fvqual_netcdf netCDF::netcdf)
     elseif(TARGET PkgConfig::NETCDF)
-        target_link_libraries(fvqual_core PRIVATE PkgConfig::NETCDF)
+        set(_fvqual_netcdf PkgConfig::NETCDF)
+    endif()
+
+    # One NetCDF per process. An SDK built with NetCDF already carries it,
+    # and a static archive linked here as well would be a second copy with its
+    # own HDF5 globals, unguarded by the SDK's ioLibraryMutex(). Then only the
+    # headers are taken and nc_* resolves from the SDK library, as the SDK's
+    # own tests do. A shared NetCDF library is one instance either way.
+    # HYDROCOUPLESDK_WITH_NETCDF comes from an installed SDK, USE_NETCDF from
+    # one built in-tree.
+    get_target_property(_fvqual_netcdf_type ${_fvqual_netcdf} TYPE)
+    if((HYDROCOUPLESDK_WITH_NETCDF OR USE_NETCDF)
+       AND _fvqual_netcdf_type STREQUAL "STATIC_LIBRARY")
+        target_include_directories(fvqual_core PRIVATE
+            $<TARGET_PROPERTY:${_fvqual_netcdf},INTERFACE_INCLUDE_DIRECTORIES>)
+    else()
+        target_link_libraries(fvqual_core PRIVATE ${_fvqual_netcdf})
     endif()
 endif()
 

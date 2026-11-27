@@ -20,6 +20,16 @@
 
 #include <filesystem>
 
+#ifdef FVQual_HAVE_NETCDF
+#include "hydrocouplesdk/io/iolibrarylock.h"
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <mutex>
+#include <thread>
+#endif
+
 using FVQual::IO::LayeredUgridMetadata;
 using FVQual::IO::LayeredUgridWriter;
 using FVQual::IO::UgridReader;
@@ -224,6 +234,86 @@ TEST(LayeredUgridWriter, RejectsMisSizedSnapshotFields)
         << writer.errorMessage();
 
     EXPECT_EQ(writer.finalize(), 0);
+}
+
+
+/*!
+ * Runs \p call on another thread while this one holds the SDK's IO library
+ * lock, and succeeds when the call waited for the lock and then finished.
+ * A writer entry point that skipped the lock would finish during the hold.
+ */
+static ::testing::AssertionResult waitsForTheSdkLock(const std::function<void()> &call)
+{
+    using namespace std::chrono_literals;
+    std::unique_lock<std::recursive_mutex> held(HydroCouple::SDK::IO::ioLibraryMutex());
+    std::atomic<bool> finished{false};
+    std::thread       worker([&] {
+        call();
+        finished = true;
+    });
+    std::this_thread::sleep_for(200ms);
+    const bool waited = !finished.load();
+    held.unlock();
+    worker.join();
+    if (!waited)
+        return ::testing::AssertionFailure() << "finished while the SDK IO lock was held";
+    return ::testing::AssertionSuccess();
+}
+
+// Components share one NetCDF per process with the SDK, so FVQual's writer
+// must serialize through the same lock the SDK's own writers and readers use.
+TEST(LayeredUgridWriter, HoldsTheSdkIoLibraryLockForEachCall)
+{
+    auto definition = Testing::quadPlusTriangle();
+    definition.nodeZ.assign(definition.nodeX.size(), -15.0);
+
+    HorizontalMesh horizontal;
+    std::string    message;
+    ASSERT_TRUE(horizontal.build(definition, message)) << message;
+
+    SigmaSpec spec;
+    spec.layerCount        = 2;
+    spec.minLayerThickness = 0.0;
+    LayeredMesh layered;
+    ASSERT_TRUE(layered.build(horizontal, spec, 0.5, message)) << message;
+
+    SpeciesRegistry registry;
+    const int       temperature = registry.addTemperature(14.0, message);
+    ASSERT_GE(temperature, 0) << message;
+    StateStore state;
+    state.allocate(layered, registry);
+
+    LayeredUgridMetadata vertical;
+    vertical.sigmaInterfaces = layered.sigmaInterfaces();
+    vertical.bedElevation    = horizontal.faceBed();
+
+    const std::filesystem::path path = outputPath("layered_lock.nc");
+    auto writer = std::make_unique<LayeredUgridWriter>(path, definition, vertical);
+    writer->addColumnField("eta", "m");
+    writer->addLayeredField("temperature", "degC");
+
+    int code = -1;
+    EXPECT_TRUE(waitsForTheSdkLock([&] { code = writer->initialize(); })) << "initialize()";
+    ASSERT_EQ(code, 0) << writer->errorMessage();
+
+    SDKIO::Snapshot snapshot(0.0);
+    snapshot.addField(state.columnSlice("eta", state.eta));
+    snapshot.addField(state.layeredSlice("temperature", state.speciesBlock(temperature)));
+    code = -1;
+    EXPECT_TRUE(waitsForTheSdkLock([&] { code = writer->write(snapshot); })) << "write()";
+    EXPECT_EQ(code, 0) << writer->errorMessage();
+
+    code = -1;
+    EXPECT_TRUE(waitsForTheSdkLock([&] { code = writer->finalize(); })) << "finalize()";
+    EXPECT_EQ(code, 0) << writer->errorMessage();
+
+    // A writer destroyed while still open closes the file under the lock too.
+    auto open = std::make_unique<LayeredUgridWriter>(outputPath("layered_lock_open.nc"),
+                                                     definition, vertical);
+    open->addColumnField("eta", "m");
+    open->addLayeredField("temperature", "degC");
+    ASSERT_EQ(open->initialize(), 0) << open->errorMessage();
+    EXPECT_TRUE(waitsForTheSdkLock([&] { open.reset(); })) << "destructor";
 }
 
 #endif // FVQual_HAVE_NETCDF
