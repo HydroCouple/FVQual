@@ -156,6 +156,7 @@ multispecies kinetics and conditional species derivatives now integrate with the
 SDK differentiable workflow and its logarithmic replay. General reservoir
 thermal/momentum, settling and geometry derivatives remain unqualified. GPU work and full coupled derivatives
 need their own verification evidence.
+The [Kokkos acceleration plan](docs/manuals/kokkos.md) starts with the barotropic subcycle and defines the numerical and hardware qualification for each backend.
 Verification gates and known limitations are recorded in
 [`CHANGELOG.md`](CHANGELOG.md).
 

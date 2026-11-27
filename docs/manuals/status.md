@@ -10,6 +10,10 @@ The engine identifies as **0.1.0-alpha.1**. CPU simulations, operations, water q
 | Sensitivity and uncertainty | Python ensembles and finite differences, conditional native scalar and reactive JVP/VJP, controlled thermal-column derivatives and SDK replay | General reservoir thermal/momentum feedback, settling, general geometry and end-to-end coupled gradients |
 | Execution and release | CPU core, optional OpenMP, loadable component, C ABI, Python shared-library bindings and CI builds | Clean CPU installation/platform and release qualification across supported environments, accessibility review, and separate GPU implementation/qualification evidence |
 
+## Acceleration roadmap
+
+@subpage fvq_kokkos sets out the CPU baseline, barotropic and layered transport ports, SWMM2D Metal worker precedent and hardware acceptance tests.
+
 ## Verified build
 
 At engine revision `43bf92d`, a macOS shared CPU build with NetCDF, a GDAL-enabled SDK, and the DeGray and Bellinge fixtures passed 405 of 406 registered tests. The one skipped test exercises the NetCDF-disabled error path. The reactive, scheduled operations and recorded SWMM receiver examples completed 20, 18 and 4 workflow intervals respectively. This run exercises the native and Python interfaces and the example input/output paths. The field results and live Bellinge exchange cited above come from the repository qualification studies.
