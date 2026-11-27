@@ -21,7 +21,7 @@ REPOSITORY = "https://github.com/HydroCouple/FVQual"
 #: The branch GitHub Actions builds (a pull request's head branch), else the default branch.
 BRANCH = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or "HEAD"
 #: The Markdown files and folders the Doxyfile's INPUT publishes, from the repository root.
-PUBLISHED = ("README.md", "include", "src")
+PUBLISHED = ("README.md", "include", "src", "docs/manuals")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 LEFT_TO_DOXYGEN = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|#)", re.IGNORECASE)

@@ -9,7 +9,7 @@ From the repository, with a NetCDF-enabled build and the current SDK:
 ```sh
 build/apps/fvqual import-mesh examples/swmm_reservoir/reservoir.2dm \
   examples/swmm_reservoir/reservoir.mesh.json \
-  --crs LOCAL --datum synthetic-bed --elevation-kind bed
+  --crs LOCAL --datum synthetic-bed --elevation-kind bed-elevation
 build/apps/fvqual run examples/swmm_reservoir/composition.json
 ```
 

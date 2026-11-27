@@ -41,6 +41,10 @@ OpenSWMM networks, groundwater, and stream-temperature components.
 > solver derivatives remain unqualified. `CHANGELOG.md` records scientific
 > accuracy and known limitations; a short DeGray run is not field validation.
 
+## Manuals
+
+Start with the [FVQual manuals](docs/manuals/manuals.md) for the command-line workflows, numerical methods, verification cases and implementation status.
+
 ## Why
 
 CE-QUAL-W2 is the workhorse reservoir water-quality model, but it is laterally

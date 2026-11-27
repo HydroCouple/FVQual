@@ -33,7 +33,9 @@ SORT_MEMBER_DOCS       = YES
 
 INPUT                  = @CMAKE_SOURCE_DIR@/include \
                          @CMAKE_SOURCE_DIR@/src \
+                         @CMAKE_SOURCE_DIR@/docs/manuals \
                          @CMAKE_SOURCE_DIR@/README.md
+IMAGE_PATH             = @CMAKE_SOURCE_DIR@/docs/manuals/figures
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = @CMAKE_SOURCE_DIR@/README.md
 FILE_PATTERNS          = *.h *.hpp *.cpp *.c *.md

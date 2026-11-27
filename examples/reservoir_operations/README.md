@@ -10,7 +10,7 @@ From the FVQual repository:
 ```sh
 build/apps/fvqual import-mesh examples/swmm_reservoir/reservoir.2dm \
   examples/swmm_reservoir/reservoir.mesh.json \
-  --crs LOCAL --datum synthetic-bed --elevation-kind bed
+  --crs LOCAL --datum synthetic-bed --elevation-kind bed-elevation
 build/apps/fvqual run examples/reservoir_operations/composition.json
 python3 verification/reservoir_operations.py \
   --composer ../HydroCoupleComposer/build/darwin-abi4/HydroCoupleComposer.app/Contents/MacOS/HydroCoupleComposer
