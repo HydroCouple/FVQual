@@ -1011,14 +1011,16 @@ Remarks:
 - Section 2.4.3 (@ref fvq_engine_ch2_met_air) describes the series, its CSV form and the weather
   defaults it implies.
 - The component samples the series once at the start of each coupling interval, interpolating
-  linearly, and applies it to every column for the interval. Outside the record the series reads
-  as NaN and the temperature field turns NaN; cover 0 to `duration_s` / 86400 days.
+  linearly, and applies it to every column for the interval. It must cover the run, day 0 to
+  `duration_s` / 86400: a shorter series (without a wired `air_temperature` input) is refused while
+  the composition loads (the `msg-met-short` case).
 - A wired `air_temperature` input takes precedence over the series; the `meteorology` section
   excludes both.
 
 Messages: `Expected JSON object with "times" and "values" arrays`;
 `times/values must have equal length`; `Failed to load CSV file: <path>` (payload);
-`Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous.`
+`Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous.`;
+`met_air_temperature covers days <first> to <last>; it must cover the run, day 0 to <end>`
 (initialization).
 
 ### 2.2.20 Argument: `recorded_inflows`
@@ -2314,10 +2316,10 @@ Remarks:
 - At the start of each coupling interval the component reads the series at the current model time,
   interpolating linearly, and applies that value to every column for the whole interval. A series that
   changes faster than `coupling_interval_s` is sampled, not followed.
-- The series is not extrapolated. A sample time before the first or after the last entry reads as
-  NaN, which propagates into the temperature field and stops the run when the result is recorded
-  (`recording output: nonfinite recorded interface elevation`). Cover the whole run, from 0 to at
-  least `duration_s` / 86400 days.
+- The series is not extrapolated, so it must cover the whole run, from day 0 to at least
+  `duration_s` / 86400. A shorter one is refused while the composition loads, with
+  `met_air_temperature covers days <first> to <last>; it must cover the run, day 0 to <end>`, unless a
+  wired `air_temperature` input supplies the air temperature instead.
 - With the series alone, dew point is 10 °C, wind 2 m/s towards +x, cloud 0, shortwave 0, pressure
   101325 Pa and albedo 0.06, with the default coefficients and a solar attenuation of 0.45 1/m. Use
   `meteorology` to set any of them.

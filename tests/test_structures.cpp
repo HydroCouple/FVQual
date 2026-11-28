@@ -239,6 +239,28 @@ TEST(Structures, MalformedStructuresAreRefused)
 
 // ── Control ───────────────────────────────────────────────────────────────
 
+// A release with a density-matched placement used to pass configuration and
+// fail at its first step, when its discharge was first set.
+TEST(Structures, AReleaseWithADensityMatchedPlacementIsRefusedWhenAdded)
+{
+    SourceSet    sources;
+    StructureSet structures;
+    std::string  message;
+
+    Structure release = weir(-2.0, 10.0);
+    release.placement = Placement::DensityMatched;
+    EXPECT_LT(structures.add(release, sources, message), 0);
+    EXPECT_NE(message.find("cannot use \"density-matched\""), std::string::npos) << message;
+
+    // A pump that adds water may find its own level.
+    Structure inflow;
+    inflow.id        = "lift";
+    inflow.type      = StructureType::Pump;
+    inflow.capacity  = 0.5;
+    inflow.placement = Placement::DensityMatched;
+    EXPECT_GE(structures.add(inflow, sources, message), 0) << message;
+}
+
 TEST(Structures, PumpHysteresisDoesNotChatter)
 {
     SourceSet    sources;

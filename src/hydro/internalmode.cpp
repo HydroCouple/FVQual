@@ -2235,6 +2235,24 @@ bool InternalModeSolver::step(double dt, std::string &message)
         for (int s = 0; s < m_species->count(); ++s) m_budget.settling[s] += totalSpeciesMass(s) - before[s];
     }
 
+    // ReactionStep::capture throws for a state it cannot record (a scoped law
+    // over a layer of zero thickness, for one); end the step with its reason
+    // rather than letting the exception leave advance().
+    const auto captureReactionStep = [&](const Kinetics::DerivedFields &recorded,
+                                         std::span<const unsigned char> position) {
+        try
+        {
+            reactive->step.reaction = Kinetics::ReactionStep::capture(
+                m_reactions, *m_species, *m_state, dt, recorded, position);
+            return true;
+        }
+        catch (const std::exception &error)
+        {
+            message = std::string("recording the reactive trace: ") + error.what();
+            return false;
+        }
+    };
+
     // 9. Reactions act on the transported field: first-order Lie splitting.
     //
     // After transport rather than before, and before the density update rather
@@ -2280,7 +2298,8 @@ bool InternalModeSolver::step(double dt, std::string &message)
 
         std::vector<double> before(static_cast<size_t>(m_species->count()));
         for (int s = 0; s < m_species->count(); ++s) before[s] = totalSpeciesMass(s);
-        if(reactive)reactive->step.reaction=Kinetics::ReactionStep::capture(m_reactions,*m_species,*m_state,dt,fields,m_cellPosition);
+        if (reactive && !captureReactionStep(fields, m_cellPosition))
+            return false;
         if (!m_reactions.integrate(*m_species, *m_state, m_state->cellCount(), dt,
                                    message, fields, m_cellPosition))
         {
@@ -2289,7 +2308,8 @@ bool InternalModeSolver::step(double dt, std::string &message)
         for (int s = 0; s < m_species->count(); ++s) m_budget.reactions[s] += totalSpeciesMass(s) - before[s];
     }
     if(reactive) {
-        if(m_reactions.empty())reactive->step.reaction=Kinetics::ReactionStep::capture(m_reactions,*m_species,*m_state,dt,{},{});
+        if (m_reactions.empty() && !captureReactionStep({}, {}))
+            return false;
         for(int s:m_reactiveTrace.species){const auto v=m_state->speciesBlock(s);reactive->step.after.insert(reactive->step.after.end(),v.begin(),v.end());}
         m_reactiveTrace.head=std::shared_ptr<const Transport::ReactiveTraceNode>(std::move(reactive));++m_reactiveTrace.count;
     }

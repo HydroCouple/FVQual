@@ -846,7 +846,25 @@ void FVQualComponent::prepare()
     if (m_metArgument != nullptr && m_metArgument->timeSeries() &&
         m_metArgument->timeSeries()->count() > 0 &&
         !m_solver.meteorologyEnabled())
+    {
+        // Outside its record the series interpolates to NaN, which turns the
+        // heat budget and then every temperature NaN at the first interval
+        // past its end. Refuse it here unless a wired input will supply the
+        // air temperature instead.
+        const bool airInputWired =
+            m_airTemperature != nullptr && m_airTemperature->provider() != nullptr;
+        const std::vector<double> &times = m_metArgument->timeSeries()->times();
+        const double               endDay = m_endTime / 86400.0;
+        if (!airInputWired && (times.front() > 0.0 || times.back() < endDay))
+        {
+            std::ostringstream text;
+            text << "met_air_temperature covers days " << times.front() << " to "
+                 << times.back() << "; it must cover the run, day 0 to " << endDay;
+            setStatus(ComponentStatus::Failed, text.str());
+            return;
+        }
         m_solver.enableMeteorology();
+    }
 
     // No rebinding of m_vertical here, deliberately. It was bound in
     // createOutputs() to `m_layered`, and `build()` mutates that object in

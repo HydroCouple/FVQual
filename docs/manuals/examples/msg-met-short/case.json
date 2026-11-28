@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "msg-met-short"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 2]},
+      "geometry_values": {"values": [200, 50, 4, 15, 900, 3600]},
+      "maximum_time_step_s": {"values": [300]},
+      "met_air_temperature": {"@uri": "air.csv"}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

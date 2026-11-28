@@ -1,0 +1,2 @@
+# The series ends at day 0.02 of a run that lasts 3600 s (day 0.0417).
+run case.json

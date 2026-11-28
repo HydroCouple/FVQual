@@ -292,6 +292,7 @@ messages appear at initialization under `fvqual run`.
 | `building the layered mesh: <message>` | `prepare` | The vertical grid could not be built (A.8.2). |
 | `initialising the solver: <message>` | `prepare` | The solver refused its configuration (A.9.1). |
 | `Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous.` | `prepare` | A `meteorology` section is given together with `met_air_temperature` or a wired `air_temperature` input. Keep one weather source. |
+| `met_air_temperature covers days <first> to <last>; it must cover the run, day 0 to <end>` | `prepare` | The series starts after day 0 or ends before the end of the run, where it would interpolate to NaN and turn every temperature NaN. Extend the record, or wire an `air_temperature` input instead. The `msg-met-short` case raises it. |
 | `configuring reservoir operations: <message>` | `prepare` | An operations section failed its checks (A.5). |
 | `configuring kinetics: <message>` | `prepare` | The deck could not be attached to the solver (A.6). |
 | `compiling kinetics: <message>` | `prepare` | The deck's rate laws could not be compiled (A.6). |

@@ -145,6 +145,19 @@ int StructureSet::add(const Structure &structure, SourceSet &sources,
         return -1;
     }
 
+    // Every structure but a positive-capacity pump releases water, and a
+    // density-matched placement describes an inflow; the source would refuse
+    // it only at the first step, when the release is first set.
+    const bool addsWater = structure.type == StructureType::Pump && structure.capacity > 0.0;
+    if (!addsWater && structure.placement == Placement::DensityMatched)
+    {
+        message = "structure '" + structure.id +
+                  "' releases water, so it cannot use \"density-matched\" placement; "
+                  "use \"selective-withdrawal\", \"uniform\", \"surface\", \"bed\" or "
+                  "\"elevation\"";
+        return -1;
+    }
+
     if (structure.controlled && structure.stopElevation > structure.startElevation)
     {
         message = "the stop elevation must not exceed the start elevation, "
