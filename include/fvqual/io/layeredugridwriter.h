@@ -26,6 +26,12 @@
  * FVQual's internal sigma runs 0 to 1 downward with elevations positive up.
  * The writer converts.
  *
+ * Snapshot times are Julian days (the SDK convention). The `time` axis holds
+ * the modified Julian day under CF units "days since 1858-11-17 00:00:00" with
+ * the standard calendar, as the SDK's own UGRID writers do
+ * (hydrocouplesdk/io/cftimeaxis.h), so CF tools decode the UTC instants and
+ * the SDK result readers return Julian days.
+ *
  * Implements the SDK `IOutputWriter` contract, so it is driven by the SDK
  * `IOThread` — the simulation never blocks on IO and the writer never sees
  * concurrent calls.

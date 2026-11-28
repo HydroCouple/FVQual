@@ -9,7 +9,9 @@
 
 #ifdef FVQual_HAVE_NETCDF
 // NetCDF is the SDK's copy when the SDK carries one (see src/CMakeLists.txt),
-// and every call into it holds the SDK's process-wide library lock.
+// and every call into it holds the SDK's process-wide library lock. The time
+// axis is the SDK's too, so its readers decode FVQual's files.
+#include "hydrocouplesdk/io/cftimeaxis.h"
 #include "hydrocouplesdk/io/iolibrarylock.h"
 
 #include <netcdf.h>
@@ -248,10 +250,12 @@ int LayeredUgridWriter::initialize()
 
     // ── Global attributes ─────────────────────────────────────────────────
     const std::string conventions = "CF-1.11 UGRID-1.0";
+    const std::string title       = "FVQual layered output";
     const std::string source      = "FVQual";
 
     if ((status = nc_put_att_text(ncid, NC_GLOBAL, "Conventions", conventions.size(),
                                   conventions.c_str())) ||
+        (status = nc_put_att_text(ncid, NC_GLOBAL, "title", title.size(), title.c_str())) ||
         (status = nc_put_att_text(ncid, NC_GLOBAL, "source", source.size(),
                                   source.c_str())))
     {
@@ -300,19 +304,30 @@ int LayeredUgridWriter::initialize()
     const std::string metres         = "m";
     const std::string positiveUpText = "up";
 
-    for (int var : {nodeXVar, nodeYVar})
+    // FVQual meshes are local or projected Cartesian, in meters.
+    const std::string xStandard = "projection_x_coordinate";
+    const std::string yStandard = "projection_y_coordinate";
+    for (const auto &[var, standardName] :
+         {std::pair<int, const std::string &>{nodeXVar, xStandard}, {nodeYVar, yStandard}})
     {
-        if ((status = nc_put_att_text(ncid, var, "units", metres.size(), metres.c_str())))
-            return impl.fail(status, "writing node coordinate units");
+        if ((status = nc_put_att_text(ncid, var, "units", metres.size(), metres.c_str())) ||
+            (status = nc_put_att_text(ncid, var, "standard_name", standardName.size(),
+                                      standardName.c_str())))
+        {
+            return impl.fail(status, "writing node coordinate attributes");
+        }
     }
 
     if (hasNodeZ)
     {
         const std::string bedLongName = "bed elevation at mesh nodes";
+        const std::string zStandard   = "altitude";
 
         if ((status = nc_def_var(ncid, kNodeZVar, NC_DOUBLE, 1, &dimNode, &nodeZVar)) ||
             (status = nc_put_att_text(ncid, nodeZVar, "units", metres.size(),
                                       metres.c_str())) ||
+            (status = nc_put_att_text(ncid, nodeZVar, "standard_name", zStandard.size(),
+                                      zStandard.c_str())) ||
             (status = nc_put_att_text(ncid, nodeZVar, "positive", positiveUpText.size(),
                                       positiveUpText.c_str())) ||
             (status = nc_put_att_text(ncid, nodeZVar, "long_name", bedLongName.size(),
@@ -332,12 +347,15 @@ int LayeredUgridWriter::initialize()
         return impl.fail(status, "defining face-node connectivity");
     }
 
-    const std::string connectivityRole = "face_node_connectivity";
-    const long long   startIndex       = 0;
-    const long long   fillValue        = kConnectivityFill;
+    const std::string connectivityRole     = "face_node_connectivity";
+    const std::string connectivityLongName = "Maps each face to its corner nodes";
+    const long long   startIndex           = 0;
+    const long long   fillValue            = kConnectivityFill;
 
     if ((status = nc_put_att_text(ncid, faceNodesVar, "cf_role", connectivityRole.size(),
                                   connectivityRole.c_str())) ||
+        (status = nc_put_att_text(ncid, faceNodesVar, "long_name",
+                                  connectivityLongName.size(), connectivityLongName.c_str())) ||
         (status = nc_put_att_longlong(ncid, faceNodesVar, "start_index", NC_INT64, 1,
                                       &startIndex)) ||
         (status = nc_put_att_longlong(ncid, faceNodesVar, "_FillValue", NC_INT64, 1,
@@ -366,11 +384,15 @@ int LayeredUgridWriter::initialize()
     const std::string formulaTerms  = "sigma: " + std::string(kSigmaLayerVar) +
                                      " eta: " + impl.surfaceFieldId +
                                      " depth: " + kDepthVar;
+    // CF Table D.1: eta above and depth below the geoid compute an altitude.
+    const std::string computedStandard = "altitude";
 
     if ((status = nc_put_att_text(ncid, sigmaLayerVar, "standard_name",
                                   sigmaStandard.size(), sigmaStandard.c_str())) ||
         (status = nc_put_att_text(ncid, sigmaLayerVar, "formula_terms",
                                   formulaTerms.size(), formulaTerms.c_str())) ||
+        (status = nc_put_att_text(ncid, sigmaLayerVar, "computed_standard_name",
+                                  computedStandard.size(), computedStandard.c_str())) ||
         (status = nc_put_att_text(ncid, sigmaLayerVar, "positive", positiveUpText.size(),
                                   positiveUpText.c_str())))
     {
@@ -401,11 +423,15 @@ int LayeredUgridWriter::initialize()
     if ((status = nc_def_var(ncid, kTimeVar, NC_DOUBLE, 1, &dimTime, &impl.timeVarid)))
         return impl.fail(status, "defining time variable");
 
-    const std::string timeUnits    = "days since 1858-11-17 00:00:00";
+    // Modified Julian Days: write() converts the snapshots' Julian days.
+    const std::string timeUnits(SDKIO::CFTimeAxis::units);
+    const std::string timeCalendar(SDKIO::CFTimeAxis::calendar);
     const std::string timeStandard = "time";
 
     if ((status = nc_put_att_text(ncid, impl.timeVarid, "units", timeUnits.size(),
                                   timeUnits.c_str())) ||
+        (status = nc_put_att_text(ncid, impl.timeVarid, "calendar", timeCalendar.size(),
+                                  timeCalendar.c_str())) ||
         (status = nc_put_att_text(ncid, impl.timeVarid, "standard_name",
                                   timeStandard.size(), timeStandard.c_str())))
     {
@@ -454,6 +480,18 @@ int LayeredUgridWriter::initialize()
                                       field.units.c_str())))
         {
             return impl.fail(status, "writing units of '" + field.itemId + "'");
+        }
+
+        // CF-1.11 section 3.1.2: a temperature says whether it is on the
+        // scale or a difference; FVQual's are water temperatures.
+        if (field.units == "degC" || field.units == "K")
+        {
+            const std::string onScale = "temperature: on_scale";
+            if ((status = nc_put_att_text(ncid, field.varid, "units_metadata", onScale.size(),
+                                          onScale.c_str())))
+            {
+                return impl.fail(status, "writing units_metadata of '" + field.itemId + "'");
+            }
         }
 
         if (!field.standardName.empty() &&
@@ -551,7 +589,8 @@ int LayeredUgridWriter::write(const SDKIO::Snapshot &snapshot)
     const int64_t layers = impl.vertical.layerCount();
     const size_t  index  = static_cast<size_t>(impl.timeIndex);
 
-    const double time   = snapshot.time();
+    // Snapshot times are Julian days (SDK convention); the axis holds MJD.
+    const double time   = SDKIO::CFTimeAxis::fromJulianDay(snapshot.time());
     const size_t start  = index;
     const size_t count  = 1;
     int          status = nc_put_vara_double(impl.ncid, impl.timeVarid, &start, &count,

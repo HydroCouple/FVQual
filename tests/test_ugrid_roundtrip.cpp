@@ -22,12 +22,16 @@
 
 #ifdef FVQual_HAVE_NETCDF
 #include "hydrocouplesdk/io/iolibrarylock.h"
+#include "hydrocouplesdk/io/netcdfugridwriter.h"
+#include "hydrocouplesdk/io/resultreader.h"
 
 #include <atomic>
 #include <chrono>
 #include <functional>
 #include <mutex>
+#include <string>
 #include <thread>
+#include <vector>
 #endif
 
 using FVQual::IO::LayeredUgridMetadata;
@@ -143,9 +147,10 @@ TEST(LayeredUgridWriter, RoundTripsMeshAndFields)
 
         ASSERT_EQ(writer.initialize(), 0) << writer.errorMessage();
 
+        // Julian days, the SDK's convention: 2026-05-01 00:00 UTC and a day later.
         for (int step = 0; step < 2; ++step)
         {
-            SDKIO::Snapshot snapshot(static_cast<double>(step));
+            SDKIO::Snapshot snapshot(2461161.5 + step);
             snapshot.addField(state.columnSlice("eta", state.eta));
             snapshot.addField(
                 state.layeredSlice("temperature", state.speciesBlock(temperature)));
@@ -165,6 +170,23 @@ TEST(LayeredUgridWriter, RoundTripsMeshAndFields)
     }
 
     ASSERT_TRUE(std::filesystem::exists(path));
+
+    // ── Read the times back ───────────────────────────────────────────────
+    // The axis holds modified Julian days under CF units; the SDK reader
+    // returns the Julian days the snapshots carried, exactly. Julian days
+    // stored under those units would come back 2400000.5 days late.
+    {
+        auto reader = SDKIO::createResultReader("netcdf_ugrid", message);
+        ASSERT_TRUE(reader) << message;
+        ASSERT_TRUE(reader->open(path, message)) << message;
+        SDKIO::ResultEntry entry;
+        entry.itemId = "temperature";
+        std::vector<double> times;
+        ASSERT_TRUE(reader->readTimes(entry, times, message)) << message;
+        ASSERT_EQ(times.size(), 2u);
+        EXPECT_EQ(times[0], 2461161.5);
+        EXPECT_EQ(times[1], 2461162.5);
+    }
 
     // ── Read the mesh back ────────────────────────────────────────────────
     SDKIO::MeshDefinition readBack;
@@ -314,6 +336,156 @@ TEST(LayeredUgridWriter, HoldsTheSdkIoLibraryLockForEachCall)
     open->addLayeredField("temperature", "degC");
     ASSERT_EQ(open->initialize(), 0) << open->errorMessage();
     EXPECT_TRUE(waitsForTheSdkLock([&] { open.reset(); })) << "destructor";
+}
+
+// Components each hold their own files: two FVQual writers and an SDK writer
+// write at once while a reader re-reads a finished file, all through the one
+// NetCDF in the process. Every file must come back whole. Without the shared
+// lock, NetCDF's and HDF5's unguarded globals corrupt or crash this.
+TEST(LayeredUgridWriter, WritesAlongsideSdkWritersAndReadersOnOtherThreads)
+{
+    auto definition = Testing::quadPlusTriangle();
+    definition.nodeZ.assign(definition.nodeX.size(), -15.0);
+
+    HorizontalMesh horizontal;
+    std::string    message;
+    ASSERT_TRUE(horizontal.build(definition, message)) << message;
+
+    SigmaSpec spec;
+    spec.layerCount        = 3;
+    spec.minLayerThickness = 0.0;
+    LayeredMesh layered;
+    ASSERT_TRUE(layered.build(horizontal, spec, 0.5, message)) << message;
+
+    SpeciesRegistry registry;
+    const int       temperature = registry.addTemperature(14.0, message);
+    ASSERT_GE(temperature, 0) << message;
+    StateStore state;
+    state.allocate(layered, registry);
+
+    LayeredUgridMetadata vertical;
+    vertical.sigmaInterfaces = layered.sigmaInterfaces();
+    vertical.bedElevation    = horizontal.faceBed();
+
+    constexpr int    kLevels = 40;
+    constexpr double kStart  = 2461161.5; // 2026-05-01 00:00 UTC, a Julian day
+
+    // A finished file for the reader to re-read while the writers run.
+    const std::filesystem::path finished = outputPath("concurrent_finished.nc");
+    {
+        LayeredUgridWriter writer(finished, definition, vertical);
+        writer.addColumnField("eta", "m");
+        writer.addLayeredField("temperature", "degC");
+        ASSERT_EQ(writer.initialize(), 0) << writer.errorMessage();
+        for (int level = 0; level < kLevels; ++level)
+        {
+            SDKIO::Snapshot snapshot(kStart + level);
+            snapshot.addField(state.columnSlice("eta", state.eta));
+            snapshot.addField(state.layeredSlice("temperature", state.speciesBlock(temperature)));
+            ASSERT_EQ(writer.write(snapshot), 0) << writer.errorMessage();
+        }
+        ASSERT_EQ(writer.finalize(), 0) << writer.errorMessage();
+    }
+
+    std::atomic<int>         ready{0};
+    std::atomic<bool>        writing{true};
+    std::vector<std::string> failures(4);
+    const auto startTogether = [&ready] {
+        ready.fetch_add(1);
+        while (ready.load() < 4)
+            std::this_thread::yield();
+    };
+
+    const auto layeredWriter = [&](int slot, const std::filesystem::path &path) {
+        startTogether();
+        LayeredUgridWriter writer(path, definition, vertical);
+        writer.addColumnField("eta", "m");
+        writer.addLayeredField("temperature", "degC");
+        if (writer.initialize() != 0)
+            return void(failures[slot] = "initialize: " + writer.errorMessage());
+        for (int level = 0; level < kLevels; ++level)
+        {
+            SDKIO::Snapshot snapshot(kStart + level);
+            snapshot.addField(state.columnSlice("eta", state.eta));
+            snapshot.addField(state.layeredSlice("temperature", state.speciesBlock(temperature)));
+            if (writer.write(snapshot) != 0)
+                return void(failures[slot] = "write: " + writer.errorMessage());
+        }
+        if (writer.finalize() != 0)
+            failures[slot] = "finalize: " + writer.errorMessage();
+    };
+
+    const std::filesystem::path firstPath  = outputPath("concurrent_fvqual_a.nc");
+    const std::filesystem::path secondPath = outputPath("concurrent_fvqual_b.nc");
+    const std::filesystem::path sdkPath    = outputPath("concurrent_sdk.nc");
+
+    std::thread first(layeredWriter, 0, firstPath);
+    std::thread second(layeredWriter, 1, secondPath);
+    std::thread sdk([&] {
+        startTogether();
+        SDKIO::NetCDFUGRIDWriter writer(sdkPath, definition);
+        writer.addField("eta", SDKIO::MeshLocation::Face, "m");
+        if (writer.initialize() != 0)
+            return void(failures[2] = "initialize: " + writer.errorMessage());
+        for (int level = 0; level < kLevels; ++level)
+        {
+            SDKIO::Snapshot snapshot(kStart + level);
+            snapshot.addField(state.columnSlice("eta", state.eta));
+            if (writer.write(snapshot) != 0)
+                return void(failures[2] = "write: " + writer.errorMessage());
+        }
+        if (writer.finalize() != 0)
+            failures[2] = "finalize: " + writer.errorMessage();
+    });
+    std::thread reader([&] {
+        startTogether();
+        int reads = 0;
+        while (writing.load() || reads == 0)
+        {
+            std::string           text;
+            SDKIO::MeshDefinition mesh;
+            if (!UgridReader::read(finished, mesh, text))
+                return void(failures[3] = "mesh read: " + text);
+            auto results = SDKIO::createResultReader("netcdf_ugrid", text);
+            if (!results || !results->open(finished, text))
+                return void(failures[3] = "open: " + text);
+            SDKIO::ResultEntry  entry;
+            std::vector<double> times;
+            entry.itemId = "temperature";
+            if (!results->readTimes(entry, times, text) || times.size() != kLevels ||
+                times.back() != kStart + kLevels - 1)
+                return void(failures[3] = "times: " + text);
+            ++reads;
+        }
+    });
+
+    first.join();
+    second.join();
+    sdk.join();
+    writing = false;
+    reader.join();
+
+    for (size_t slot = 0; slot < failures.size(); ++slot)
+        EXPECT_TRUE(failures[slot].empty()) << "thread " << slot << ": " << failures[slot];
+
+    // Every file written under contention reads back whole.
+    for (const auto &path : {firstPath, secondPath, sdkPath})
+    {
+        SDKIO::MeshDefinition mesh;
+        ASSERT_TRUE(UgridReader::read(path, mesh, message)) << path << ": " << message;
+        EXPECT_EQ(mesh.faceNodes, definition.faceNodes) << path;
+
+        auto results = SDKIO::createResultReader("netcdf_ugrid", message);
+        ASSERT_TRUE(results) << message;
+        ASSERT_TRUE(results->open(path, message)) << path << ": " << message;
+        SDKIO::ResultEntry entry;
+        entry.itemId = "eta";
+        std::vector<double> times;
+        ASSERT_TRUE(results->readTimes(entry, times, message)) << path << ": " << message;
+        ASSERT_EQ(times.size(), static_cast<size_t>(kLevels)) << path;
+        for (int level = 0; level < kLevels; ++level)
+            EXPECT_EQ(times[static_cast<size_t>(level)], kStart + level) << path;
+    }
 }
 
 #endif // FVQual_HAVE_NETCDF

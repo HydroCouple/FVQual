@@ -247,15 +247,15 @@ field (`addColumnField`) before `initialize`, and names the column field holding
 
 | Item | Shape | Contents |
 |---|---|---|
-| `mesh2d` | scalar int | Topology: `cf_role = "mesh_topology"`, `topology_dimension = 2`, `node_coordinates` (x, y and, with elevations, z), `face_node_connectivity = "mesh2d_face_nodes"`, `long_name`. Global attributes `Conventions = "CF-1.11 UGRID-1.0"`, `source = "FVQual"`. |
-| `mesh2d_node_x`, `mesh2d_node_y`, `mesh2d_node_z` | `mesh2d_nNodes` | Coordinates (m); z (m, `positive = "up"`) when the mesh has elevations. |
-| `mesh2d_face_nodes` | `mesh2d_nFaces` × `mesh2d_nMaxFaceNodes`, int64 | Connectivity, `start_index = 0`, fill −1. |
-| `mesh2d_layer_sigma` | `mesh2d_nLayers` | CF sigma at layer centers, 0 to −1 (`standard_name = "ocean_sigma_coordinate"`, `formula_terms = "sigma: mesh2d_layer_sigma eta: <surface field> depth: mesh2d_depth"`, `positive = "up"`). |
+| `mesh2d` | scalar int | Topology: `cf_role = "mesh_topology"`, `topology_dimension = 2`, `node_coordinates` (x, y and, with elevations, z), `face_node_connectivity = "mesh2d_face_nodes"`, `long_name`. Global attributes `Conventions = "CF-1.11 UGRID-1.0"`, `title = "FVQual layered output"`, `source = "FVQual"`. |
+| `mesh2d_node_x`, `mesh2d_node_y`, `mesh2d_node_z` | `mesh2d_nNodes` | Coordinates (m, `standard_name` `projection_x_coordinate` and `projection_y_coordinate`); z (m, `standard_name = "altitude"`, `positive = "up"`) when the mesh has elevations. |
+| `mesh2d_face_nodes` | `mesh2d_nFaces` × `mesh2d_nMaxFaceNodes`, int64 | Connectivity, `long_name`, int64 `start_index = 0`, fill −1. |
+| `mesh2d_layer_sigma` | `mesh2d_nLayers` | CF sigma at layer centers, 0 to −1 (`standard_name = "ocean_sigma_coordinate"`, `formula_terms = "sigma: mesh2d_layer_sigma eta: <surface field> depth: mesh2d_depth"`, `computed_standard_name = "altitude"`, `positive = "up"`). |
 | `mesh2d_interface_sigma` | `mesh2d_nInterfaces` | CF sigma at the interfaces: the negated FVQual interfaces. |
 | `mesh2d_depth` | `mesh2d_nFaces` | Bed depth below datum (m, positive down): the negated bed elevation. |
-| `time` | unlimited | Record times (`units = "days since 1858-11-17 00:00:00"`), written as the snapshot times the host supplies. |
-| each layered field | `time` × `mesh2d_nFaces` × `mesh2d_nLayers` | Double, deflate level 4, `mesh`, `location = "face"`, `coordinates = "mesh2d_layer_sigma"`, optional `units` and `standard_name`. |
-| each column field | `time` × `mesh2d_nFaces` | Double, deflate level 4, `mesh`, `location = "face"`, optional `units` and `standard_name`. |
+| `time` | unlimited | Modified Julian days (`units = "days since 1858-11-17 00:00:00"`, `calendar = "standard"`): each snapshot's Julian day (the SDK convention) less 2400000.5, exactly. CF-1.11 allows no Julian-day epoch; the SDK result readers return Julian days. |
+| each layered field | `time` × `mesh2d_nFaces` × `mesh2d_nLayers` | Double, deflate level 4, `mesh`, `location = "face"`, `coordinates = "mesh2d_layer_sigma"`, optional `units` and `standard_name`; `units_metadata = "temperature: on_scale"` when the units are degC or K. |
+| each column field | `time` × `mesh2d_nFaces` | Double, deflate level 4, `mesh`, `location = "face"`, optional `units` and `standard_name`; `units_metadata` as for layered fields. |
 
 Remarks:
 - The CF formula \f$ z(t,k,f) = \eta(t,f) + \sigma_k\,(d_f + \eta(t,f)) \f$ reconstructs cell
@@ -263,8 +263,11 @@ Remarks:
   (@ref fvq_engine_ch2_mesh_sigma) is not representable in it: in a column where a layer's nominal
   thickness falls below 0.05 m (for uniform layers, a depth below `layer_count` × 0.05 m) the
   written sigma differs from the model's layers.
-- The time units are a fixed attribute; the writer does not convert. A host must pass snapshot
-  times in days since 1858-11-17 for the attribute to be true.
+- Snapshot times must be Julian days, as everywhere in the SDK; the writer stores each less
+  2400000.5. A host on FVQual's clock passes `epoch_julian_day + t / 86400` for elapsed seconds `t`.
+- `ugrid-checks` (UGRID-1.0 conformance) finds no problems in the file. CF checkers that report the
+  `cf_role` values `mesh_topology` and `face_node_connectivity` as invalid apply CF's
+  discrete-sampling rule; CF-1.11 incorporates UGRID-1.0 and admits them (§1.6, §5.9).
 
 Messages (from `errorMessage()`; NetCDF failures read `<stage>: <NetCDF error text>`, for example
 `defining dimensions: …`):
