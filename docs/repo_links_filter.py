@@ -18,7 +18,9 @@ import re
 import sys
 
 REPOSITORY = "https://github.com/HydroCouple/FVQual"
-#: The branch GitHub Actions builds (a pull request's head branch), else the default branch.
+#: Engine revision qualified in this edition of the manuals.
+SCIENTIFIC_BASELINE = "43bf92d836dd1a741adb94361038b960725dcc45"
+#: The documentation branch for files outside the scientific baseline.
 BRANCH = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or "HEAD"
 #: The Markdown files and folders the Doxyfile's INPUT publishes, from the repository root.
 PUBLISHED = ("README.md", "include", "src", "docs/manuals")
@@ -54,7 +56,14 @@ def rewrite(target: str, folder: str) -> str:
     if relative.startswith("..") or not os.path.exists(absolute) or published(relative):
         return target
     kind = "tree" if os.path.isdir(absolute) else "blob"
-    url = f"{REPOSITORY}/{kind}/{BRANCH}/{relative}"
+    ref = BRANCH
+    # Readers must be able to retrieve the implementation used by this manual edition.
+    manuals = os.path.join(ROOT, "docs", "manuals")
+    from_manual = os.path.commonpath([folder, manuals]) == manuals
+    if from_manual and (relative.split("/")[0] in {"src", "include", "tests", "verification", "examples"}
+                        or relative == "THIRD_PARTY_LICENSES.md"):
+        ref = SCIENTIFIC_BASELINE
+    url = f"{REPOSITORY}/{kind}/{ref}/{relative}"
     return url + ("#" + anchor if anchor else "")
 
 

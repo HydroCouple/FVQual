@@ -43,7 +43,7 @@ OpenSWMM networks, groundwater, and stream-temperature components.
 
 ## Manuals
 
-For an offline copy with all five figures and the Kokkos roadmap, open the [PDF edition](docs/readers/FVQual-manuals.pdf) or [single-file HTML edition](docs/readers/FVQual-manuals.html).
+Read the [engine user manual](docs/readers/FVQual-user-manual.pdf), [application manual](docs/readers/FVQual-application-manual.pdf) or [technical formulations manual](docs/readers/FVQual-technical-manual.pdf). The [combined PDF](docs/readers/FVQual-manuals.pdf) and [single-file HTML](docs/readers/FVQual-manuals.html) also include the implementation status and acceleration roadmap.
 
 With Doxygen 1.17.0, Graphviz (`dot`) and Python 3 on your PATH, run `doxygen` from the FVQual repository root. Open `docs/doxygen/html/index.html` and select **FVQual manuals**. This standalone build uses the checked-in sources and figures directly.
 

@@ -4,7 +4,7 @@
 
 Bring a horizontal mesh of the receiving waterbody, elevations in a known vertical datum, an initial water level in that datum, and initial temperature or constituent profiles. Identify tributaries, open edges, control structures and observation sites in the same coordinate system before assigning them to cells. FVQual's example starts with an existing mesh. Watershed delineation and runoff generation belong upstream of this reservoir calculation.
 
-The [example input](../../examples/swmm_reservoir/reservoir.2dm) represents a 20 m × 10 m basin with a flat bed at −5 m. Run the import once per new output package. Keep the generated JSON and its NetCDF companion together.
+The [example input](../../../../examples/swmm_reservoir/reservoir.2dm) represents a 20 m × 10 m basin with a flat bed at −5 m. Run the import once per new output package. Keep the generated JSON and its NetCDF companion together.
 
 ~~~sh
 build/apps/fvqual import-mesh examples/swmm_reservoir/reservoir.2dm \

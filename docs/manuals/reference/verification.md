@@ -19,13 +19,13 @@ ctest --test-dir build --output-on-failure
 build/verification/fvqual-verify verification/data.json
 ~~~
 
-Configure with tests and verification enabled. Use GoogleTest for the compiled suite and a shared-library build to include the Python and observation-operator registrations. A NetCDF-enabled SDK and FVQual build exercise the layered file path. To include the external fixtures, set `FVQUAL_DEGRAY_DIR` to the DeGray `InputFiles` directory and `FVQUAL_BELLINGE_MESH` to the native Bellinge mesh. Use an SDK built with GDAL for its projected CRS. Check skipped tests alongside the pass count. See the [benchmark driver](../../verification/scenarios.cpp) and [mesh qualification tests](../../tests/test_meshqualification.cpp).
+Configure with tests and verification enabled. Use GoogleTest for the compiled suite and a shared-library build to include the Python and observation-operator registrations. A NetCDF-enabled SDK and FVQual build exercise the layered file path. To include the external fixtures, set `FVQUAL_DEGRAY_DIR` to the DeGray `InputFiles` directory and `FVQUAL_BELLINGE_MESH` to the native Bellinge mesh. Use an SDK built with GDAL for its projected CRS. Check skipped tests alongside the pass count. See the [benchmark driver](../../../verification/scenarios.cpp) and [mesh qualification tests](../../../tests/test_meshqualification.cpp).
 
 ## What the field experiment established
 
 The registered seasonal DeGray comparison reports 991 common supported temperature observations. Its original and corrected model runs gave root-mean-square errors of 7.45 °C and 8.04 °C respectively. Suppressing wind stress in a diagnostic run gave 2.82 °C. That experiment implicates wind-driven redistribution and mixing in the discrepancy. It does not establish that zero wind is a physically appropriate calibration. The heat audit tracks deep warming even with reduced shear mixing or removed prescribed inflow and withdrawal. The field acceptance gate remains open.
 
-For an application, compare stored geometry and time axes with the observation operator, separate numerical refinement from parameter changes, and retain a withheld comparison when fitting parameters. The [DeGray study](../../verification/degray/README.md) contains the run definitions, observations, numerical gates and qualifications.
+For an application, compare stored geometry and time axes with the observation operator, separate numerical refinement from parameter changes, and retain a withheld comparison when fitting parameters. The [DeGray study](../../../verification/degray/README.md) contains the run definitions, observations, numerical gates and qualifications.
 
 ## Reproduce the manual figures
 
@@ -35,4 +35,10 @@ Create the imported mesh, then run the operations and reactive compositions foll
 python3 docs/manuals/figures/generate.py
 ~~~
 
-The script reads the example mesh, compositions, recorded CSVs and benchmark output. The generated SVGs ship with the manuals so a Doxygen build needs neither solver runs nor a plotting environment.
+The script reads the example mesh, compositions, recorded CSVs, benchmark output and the archived DeGray comparison summary. The generated SVGs ship with the manuals so a Doxygen build needs neither solver runs nor a plotting environment.
+
+## Interpreting the analytical benchmarks
+
+The benchmark driver contains nine cases. Ritter dam break tests a moving dry front in the external solver; quantify the front position as well as integrated depth error. A surface seiche tests the gravity-wave period. Steady wind setup tests the balance between stress and surface slope. A translated square pulse distinguishes boundedness from numerical diffusion. The internal seiche and lock exchange test the much slower density-driven wave and gravity-current front. The sudden stage drop tests the outgoing invariant. The radiating-end case measures reflected energy. The MacDonald case tests friction and bed pressure against a manufactured steady profile. See @ref fvq_flow_sources and [the nine scenario definitions](../../../verification/scenarios.cpp).
+
+For any claimed improvement state the grid spacing, layer count, timestep control, observable, analytical or observational reference, error norm and response to refinement. A reduced norm in one configuration does not ensure convergence in another. The archived DeGray field summary and input hashes used by the sixth manual figure can be reconstructed as described in @ref fvq_field.

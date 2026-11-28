@@ -25,4 +25,12 @@ Freshwater density reaches a maximum near 4 °C. A warm surface over a cool deep
 
 Surface energy exchange includes incoming longwave, back radiation, latent and sensible heat, and absorbed solar radiation. The penetrating fraction of shortwave attenuates through the column. On depth-varying areas the relevant quantity is the difference between power crossing successive interfaces, in watts. Surface and bed geometry affect where that energy enters storage. Wind also applies momentum and can redistribute heat vertically even with weak scalar diffusion. The latent term in the operations model changes heat inventory without an evaporation water-volume sink.
 
-For diagnosis, compare whole-waterbody heat content (J relative to 0 °C), depth-resolved temperature and the signed surface heat ledger. Excellent heat closure can coexist with excessive deep warming if the mixing or circulation carries the energy to the wrong depth. See @ref fvq_verification and the [heat budget implementation](../../src/hydro/heatbudget.cpp).
+For diagnosis, compare whole-waterbody heat content (J relative to 0 °C), depth-resolved temperature and the signed surface heat ledger. Excellent heat closure can coexist with excessive deep warming if the mixing or circulation carries the energy to the wrong depth. See @ref fvq_verification and the [heat budget implementation](../../../../src/hydro/heatbudget.cpp).
+
+## Reconcile the two modes on an interior face
+
+Let Qext be the edge volume actually moved during the external subcycles divided by their accumulated interval. Let qₖ be the flux calculated from the adjacent layer velocities, mean layer thickness hₖ and edge length. FVQual applies the correction
+
+**qₖ,adjusted = qₖ + (Qext − sum of q) × hₖ / (sum of h).**
+
+For a face with raw layer fluxes 0.04 and 0.02 m³/s, equal thicknesses, and an external mean of 0.08 m³/s, the adjusted fluxes are 0.05 and 0.03 m³/s. The sum now matches the external transport while retaining vertical shear. A scalar crossing this face uses these same adjusted fluxes. Starting at an impermeable bed, FVQual works upward from each moving cell's volume change, source and horizontal divergence to diagnose vertical exchange. A residual at the surface exposes an inconsistency in that reconstruction. [Layer flux and vertical continuity](../../../../src/hydro/internalmode.cpp) · [Rest, seiche and tracer tests](../../../../tests/test_internalmode.cpp)

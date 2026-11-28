@@ -162,8 +162,27 @@ def benchmarks():
     save(fig, "seiches", "Closed-end traces from separate surface and internal standing-wave benchmarks.")
 
 
+def degray():
+    summary = json.loads((FIGURES.parent / "evidence/degray-summary.json").read_text())
+    errors = summary["errors"]
+    fig, ax = plt.subplots(figsize=(7.6, 3.6), layout="constrained")
+    for offset, split, label, color, marker in (
+        (-0.12, "all", "All common observations", BLUE, "o"),
+        (0.12, "reserved_review", "Reserved observations", RUST, "s"),
+    ):
+        ax.scatter([row[split]["rmse_c"] for row in errors.values()],
+                   [i + offset for i in range(len(errors))], color=color, marker=marker, label=label)
+    ax.set(yticks=range(len(errors)), yticklabels=list(errors), xlim=(0, 12),
+           xlabel="Temperature RMSE (°C)", title="DeGray dam profiles, 1980")
+    ax.invert_yaxis()
+    ax.grid(axis="x", alpha=0.2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.20), ncols=2)
+    save(fig, "degray", "Temperature RMSE calculated from paired modeled and measured profiles.")
+
+
 if __name__ == "__main__":
     domain()
     reaction()
     operations()
     benchmarks()
+    degray()

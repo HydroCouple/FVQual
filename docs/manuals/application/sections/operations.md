@@ -2,7 +2,7 @@
 
 ## Run the scheduled release
 
-Prepare the mesh once as described in @ref fvq_geometry, then run the [operations composition](../../examples/reservoir_operations/composition.json).
+Prepare the mesh once as described in @ref fvq_geometry, then run the [operations composition](../../../../examples/reservoir_operations/composition.json).
 
 ~~~sh
 build/apps/fvqual run examples/reservoir_operations/composition.json

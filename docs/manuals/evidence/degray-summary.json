@@ -1,0 +1,140 @@
+{
+  "study": "DeGray 1980, phase5c dam temperature comparison",
+  "registrations": {
+    "original_seasonal": {
+      "registration_sha256": "62a6f65a8e9476d4622ab61104d7fff748414ff92622931ddac4ed0cca4476c1",
+      "observations_sha256": "6c637170683d49ff07c82fd509780dbbed76c9b73381e4148544eaa675f85491",
+      "input_sha256": {
+        "bth1.csv": "0eb99112007ecb44014ff17da1738c9e50e5853e9b1a24f291f88673615d6a15",
+        "met.npt": "fcf5c7284ccfdd6dbfedae1a91202cc2c7c283a6dcbf6a02abfb8c68019804de",
+        "qin_br1.npt": "090bdef558df24475986f4131c0d8be18bb05921b08562025883400bc5102d04",
+        "tin_br1.npt": "d0573c5afd828fdaee13acb57d07fe4475427a609a2533eb6c4881a09b613ccd",
+        "qot_br1.npt": "55606ec4d08d8fbbc4e13f8f44cda04b104badfb0db9dc95f5c1ecfdf40b3017",
+        "vpr.npt": "965c6da6330301c50af339f461d2ebbb647de1332f7b46e7fd1fdff4244bcc20",
+        "wsc.npt": "b7fef70bbc9058aa93cd0f73df8bb833f77396a0dd3f6f702863b8d71a800dd3"
+      }
+    },
+    "qualified_seasonal": {
+      "registration_sha256": "224c77f4a5325c6cfc62a280aa98452a2781ddb5d866100726243b8cabfd0605",
+      "observations_sha256": "6c637170683d49ff07c82fd509780dbbed76c9b73381e4148544eaa675f85491",
+      "input_sha256": {
+        "bth1.csv": "0eb99112007ecb44014ff17da1738c9e50e5853e9b1a24f291f88673615d6a15",
+        "met.npt": "fcf5c7284ccfdd6dbfedae1a91202cc2c7c283a6dcbf6a02abfb8c68019804de",
+        "qin_br1.npt": "090bdef558df24475986f4131c0d8be18bb05921b08562025883400bc5102d04",
+        "tin_br1.npt": "d0573c5afd828fdaee13acb57d07fe4475427a609a2533eb6c4881a09b613ccd",
+        "qot_br1.npt": "55606ec4d08d8fbbc4e13f8f44cda04b104badfb0db9dc95f5c1ecfdf40b3017",
+        "vpr.npt": "965c6da6330301c50af339f461d2ebbb647de1332f7b46e7fd1fdff4244bcc20",
+        "wsc.npt": "b7fef70bbc9058aa93cd0f73df8bb833f77396a0dd3f6f702863b8d71a800dd3"
+      }
+    }
+  },
+  "comparison_tables": {
+    "Original solver": {
+      "file": "original_seasonal/baseline/comparison.csv",
+      "sha256": "7913cf23b1bd1128eaa144e7756dbe4b9d41c99818cba0342a1fb77385294380"
+    },
+    "Corrected solver": {
+      "file": "qualified_seasonal/baseline/comparison.csv",
+      "sha256": "bc14aeefeab00398712239caa5e15f0c6b529f96fb2351f9a031763f0b5324d8"
+    },
+    "Stable scalar mixing off": {
+      "file": "qualified_seasonal/scalar_mixing_off/comparison.csv",
+      "sha256": "b54ebc1ddc96be7db4f3f1840aac211dd4c9fa868e631fafa6a4557fe0b17c5d"
+    },
+    "Stable viscosity off": {
+      "file": "qualified_seasonal/viscosity_off/comparison.csv",
+      "sha256": "c4615ea7d7bead682b99a6fe335a012b566e04d8a8a5431d3990ac8e81bd45bb"
+    },
+    "Wind stress off": {
+      "file": "qualified_seasonal/no_wind_stress/comparison.csv",
+      "sha256": "06ed1727f9aea2e0146238523c85b555a7189cc018e3e69a0f4d5c94bfb03921"
+    }
+  },
+  "errors": {
+    "Original solver": {
+      "all": {
+        "n": 991,
+        "bias_c": 5.325072131240236,
+        "rmse_c": 7.445008780451532
+      },
+      "development": {
+        "n": 665,
+        "bias_c": 5.463386501333006,
+        "rmse_c": 7.4534087807457015
+      },
+      "reserved_review": {
+        "n": 326,
+        "bias_c": 5.042927787339341,
+        "rmse_c": 7.427844357830602
+      }
+    },
+    "Corrected solver": {
+      "all": {
+        "n": 991,
+        "bias_c": 5.767447368114044,
+        "rmse_c": 8.035475458874735
+      },
+      "development": {
+        "n": 665,
+        "bias_c": 6.067844284077541,
+        "rmse_c": 8.2534521572211
+      },
+      "reserved_review": {
+        "n": 326,
+        "bias_c": 5.154674518065805,
+        "rmse_c": 7.571397751952007
+      }
+    },
+    "Stable scalar mixing off": {
+      "all": {
+        "n": 991,
+        "bias_c": 3.4739098090125435,
+        "rmse_c": 5.289781925373329
+      },
+      "development": {
+        "n": 665,
+        "bias_c": 3.2912668815806976,
+        "rmse_c": 4.894965322021986
+      },
+      "reserved_review": {
+        "n": 326,
+        "bias_c": 3.846478970798364,
+        "rmse_c": 6.01534357718587
+      }
+    },
+    "Stable viscosity off": {
+      "all": {
+        "n": 991,
+        "bias_c": 7.93879282759211,
+        "rmse_c": 11.034320395002077
+      },
+      "development": {
+        "n": 665,
+        "bias_c": 9.19899857244639,
+        "rmse_c": 12.304419302677019
+      },
+      "reserved_review": {
+        "n": 326,
+        "bias_c": 5.368127734561139,
+        "rmse_c": 7.828738582438069
+      }
+    },
+    "Wind stress off": {
+      "all": {
+        "n": 991,
+        "bias_c": 0.16869882605688122,
+        "rmse_c": 2.822917087380963
+      },
+      "development": {
+        "n": 665,
+        "bias_c": -0.7633696824031471,
+        "rmse_c": 2.25977739564625
+      },
+      "reserved_review": {
+        "n": 326,
+        "bias_c": 2.0700042190811723,
+        "rmse_c": 3.7158490783000677
+      }
+    }
+  }
+}
