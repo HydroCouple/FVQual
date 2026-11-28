@@ -2,6 +2,8 @@
 
 **Audience.** Model authors, analysts and developers who need to specify a reservoir, run it and interpret its output. The engine consumes a horizontal mesh or builds an idealized basin. It advances a stratified water column and its constituents over every face.
 
+**Building your own input files?** Start with @ref fvq_meshtext for both accepted mesh grammars, @ref fvq_meshpackage for the NetCDF arrays and indices, and @ref fvq_meshcase for a complete run document with expected results. See @ref fvq_decks for forcing and chemistry records.
+
 1. @subpage fvq_concept — identify the physical objects, conserved quantities and clocks.
 2. @subpage fvq_start — install the runner, make a first run, and check its constituent inventory.
 3. @subpage fvq_inputs — author a composition, resolve defaults and select input shapes.

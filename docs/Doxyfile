@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Run plain doxygen in FVQual/docs. Doxygen resolves paths against its working directory.
+@INCLUDE               = ../Doxyfile
+OUTPUT_DIRECTORY       = doxygen
+INPUT                  = ../include ../src manuals ../README.md
+USE_MDFILE_AS_MAINPAGE = ../README.md
+EXAMPLE_PATH           = manuals/examples/three-face
+IMAGE_PATH             = manuals/figures
+FILTER_PATTERNS        = "*.md=python3 repo_links_filter.py"
+HTML_HEADER            = custom/html/header.html
+HTML_EXTRA_STYLESHEET  = custom/css/doxygen-awesome.css \
+                         custom/hydrocouple/hc-fonts.css \
+                         custom/hydrocouple/hc-tokens.css \
+                         custom/hydrocouple/hc-diagrams.css \
+                         custom/hydrocouple/hydrocouple-doxygen.css
+HTML_EXTRA_FILES       = custom/js/doxygen-awesome-darkmode-toggle.js \
+                         custom/js/doxygen-awesome-fragment-copy-button.js \
+                         custom/js/doxygen-awesome-interactive-toc.js \
+                         custom/js/doxygen-awesome-paragraph-link.js \
+                         custom/js/doxygen-awesome-tabs.js \
+                         custom/hydrocouple/hc-doxygen.js \
+                         custom/hydrocouple/hc-diagrams.js \
+                         custom/hydrocouple/hydrocouple_logo.png \
+                         custom/hydrocouple/inter-greek.woff2 \
+                         custom/hydrocouple/inter-latin-ext.woff2 \
+                         custom/hydrocouple/inter-latin.woff2 \
+                         custom/hydrocouple/jetbrains-mono-greek.woff2 \
+                         custom/hydrocouple/jetbrains-mono-latin-ext.woff2 \
+                         custom/hydrocouple/jetbrains-mono-latin.woff2 \
+                         custom/hydrocouple/sora-latin-ext.woff2 \
+                         custom/hydrocouple/sora-latin.woff2 \
+                         custom/hydrocouple/inter-OFL.txt \
+                         custom/hydrocouple/jetbrainsmono-OFL.txt \
+                         custom/hydrocouple/sora-OFL.txt

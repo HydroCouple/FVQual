@@ -74,7 +74,12 @@ def domain():
         plan.text(x, y, label, ha="center", va="center", fontsize=9)
     a, b = case["open_boundaries"]["value"][0]["node_pairs"][0]
     plan.plot(*zip(vertices[a][:2], vertices[b][:2]), lw=4, color=RUST, label="Inflow edge")
-    plan.set(xlim=(-1, 21), ylim=(-1, 11), aspect="equal", xlabel="x (m)", ylabel="y (m)",
+    for i, (x, y, _) in enumerate(vertices):
+        plan.plot(x, y, "o", color=INK, markersize=3.5)
+        plan.annotate(f"n{i}", (x, y), xytext=(0, 5 if y else -5),
+                      textcoords="offset points", ha="center",
+                      va="bottom" if y else "top", color=INK, fontsize=9)
+    plan.set(xlim=(-1.5, 21.5), ylim=(-2.3, 12.3), aspect="equal", xlabel="x (m)", ylabel="y (m)",
              title="Plan view")
     plan.legend(loc="upper left", bbox_to_anchor=(0, -0.28))
     temps = case["initial_temperature_c"]["values"]

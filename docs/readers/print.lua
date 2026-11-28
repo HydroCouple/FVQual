@@ -20,4 +20,11 @@ function Code(el)
     end
     return pandoc.RawInline("latex", "\\texttt{" .. s .. "}")
   end
+  if FORMAT == "latex" and (el.text:find("{", 1, true) or el.text:match("^%[")) then
+    -- Let Pandoc escape JSON and section names before introducing line breaks.
+    local doc = pandoc.Pandoc({pandoc.Plain({el})})
+    local tex = pandoc.write(doc, "latex"):gsub("%s+$", "")
+    tex = tex:gsub("([,:])", "%1\\allowbreak{}"):gsub("\\_", "\\_\\allowbreak{}")
+    return pandoc.RawInline("latex", tex)
+  end
 end

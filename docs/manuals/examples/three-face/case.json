@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "three-face-inlet"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "mesh": {"@uri": "basin.mesh.json"},
+      "layer_count": {"values": [3]},
+      "sigma_interfaces": {"values": [0, 0.2, 0.6, 1]},
+      "initial_surface_elevation_m": {"values": [0]},
+      "initial_temperature_c": {"values": [18, 14, 10]},
+      "duration_s": {"values": [4]},
+      "coupling_interval_s": {"values": [1]},
+      "maximum_time_step_s": {"values": [0.1]},
+      "conservative_species": {"tracer": 0},
+      "open_boundaries": {
+        "schema": "fvqual.operations/1.0",
+        "section": "open_boundaries",
+        "value": [{
+          "id": "south", "type": "inflow", "node_pairs": [[0, 1]],
+          "specific_discharge_m2_s": 0.001,
+          "temperature_c": 18, "concentrations": {"tracer": 0.002}
+        }]
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

@@ -1,6 +1,6 @@
 @page fvq_inputs Composition and argument reference
 
-The runnable examples use composition schema `1.1`. The top level groups a component instance and its arguments, a `time_stepped` workflow, a list of writers, and the path for the run manifest. A component instance ID identifies this receiver within the workflow. Its component information ID is `fvqual.component`. Use the [complete minimal basin](../../../../tests/compositions/standalone_basin.json) or [reactive case](../../../../examples/reactive_transport/composition.json) as a starting document.
+The runnable examples use composition schema `1.1`. The top level groups a component instance and its arguments, a `time_stepped` workflow, a list of writers, and the path for the run manifest. A component instance ID identifies this receiver within the workflow. Its component information ID is `fvqual.component`. Use the [complete minimal basin](../../../../tests/compositions/standalone_basin.json) or [reactive case](../../../../examples/reactive_transport/composition.json) as a starting document. For a complete imported mesh with a prescribed exterior-edge inflow, use @ref fvq_meshcase.
 
 ## Domain and clock
 
@@ -10,7 +10,7 @@ The runnable examples use composition schema `1.1`. The top level groups a compo
 | `geometry_values` | Six entries in order: length, width, depth (m), temperature (°C), coupling interval and duration (s). Defaults [1000, 200, 20, 10, 3600, 86400] |
 | `mesh` | Optional mesh argument. The portable example supplies an object with `@uri` pointing to the package manifest. Keep its referenced NetCDF companion accessible |
 | `layer_count`, `sigma_interfaces` | Named integer override and optional array of normalized interfaces. Explicit values increase from 0 to 1, including both endpoints. If both are supplied their counts must agree |
-| `initial_surface_elevation_m` | One value or one per horizontal face, in the bed's vertical datum. Default 0 m |
+| `initial_surface_elevation_m` | One value or one per horizontal face, in the bed's vertical datum. By default bed plus package initial depth when available, otherwise 0 m |
 | `initial_temperature_c` | One value, one per layer, or one per cell in face-major order. Defaults to the geometry temperature |
 | `initial_velocity_x_m_s`, `initial_velocity_y_m_s` | Each accepts one value or one per cell. Default zero |
 | `epoch_julian_day` | UTC epoch expressed as Julian day. Default 2440587.5 for synthetic cases. Align calendar data and the donor explicitly in a real event |

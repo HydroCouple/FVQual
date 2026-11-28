@@ -1,5 +1,7 @@
 @page fvq_forcinginput Boundary, forcing and reaction input reference
 
+- @subpage fvq_decks — complete weather, reaction and replay records plus legacy W2 input layouts.
+
 A component operations argument has the form `{"schema":"fvqual.operations/1.0","section":"sources","value":[...]}`. The `section` must match the argument ID. For the C configuration API use top-level section values. Weather is an object, operations on multiple sites are arrays of records, and the inline reaction deck is text. The [operations example](../../../../examples/reservoir_operations/composition.json) supplies all seven sections.
 
 | Section | Record contents and units |

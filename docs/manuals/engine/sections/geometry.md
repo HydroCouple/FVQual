@@ -1,5 +1,9 @@
 @page fvq_geometry Prepare the domain and initial state
 
+- @subpage fvq_meshtext — write a SWMM-2D or SMS file, select units and interpret source IDs.
+- @subpage fvq_meshpackage — inspect the JSON fields, NetCDF layout, faces, edges and vertical cell indices.
+- @subpage fvq_meshcase — import a complete mesh, run a boundary inflow and check storage and tracer mass by hand.
+
 ## From survey or mesh to water columns
 
 Bring a horizontal mesh of the receiving waterbody, elevations in a known vertical datum, an initial water level in that datum, and initial temperature or constituent profiles. Identify tributaries, open edges, control structures and observation sites in the same coordinate system before assigning them to cells. FVQual's example starts with an existing mesh. Watershed delineation and runoff generation belong upstream of this reservoir calculation.

@@ -34,6 +34,7 @@ INPUT                  = include \
                          src \
                          docs/manuals \
                          README.md
+EXAMPLE_PATH           = docs/manuals/examples/three-face
 IMAGE_PATH             = docs/manuals/figures
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = README.md
