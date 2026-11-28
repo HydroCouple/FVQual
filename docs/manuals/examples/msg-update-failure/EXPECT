@@ -1,2 +1,3 @@
 exit 1
 message workflow error: component 'basin' failed during update
+message error [basin]: advancing the solver: declare mass, including zero, for every incoming species

@@ -325,8 +325,8 @@ text of each prefix).
    (`invalid composition: component '<id>': <problem>`) and prepares it.
 7. **Step.** Each step advances every component by one interval and records every numeric output
    to the CSV writers. A component that fails during a step stops the run with
-   `workflow error: component '<id>' failed during update`; `fvqual run` does not print the
-   component's own message (Appendix A.1).
+   `workflow error: component '<id>' failed during update`, followed by the component's reason, `error [<id>]: advancing the solver: <message>`
+   (Appendix A.1). Warnings print as `warning [<id>]: <message>` when they are raised.
 8. **Finish.** After the last interval the writers close and the run manifest is written. The
    command prints `completed <n> steps; manifest at <path>` and exits 0. Every failure exits 1.
 
@@ -348,9 +348,9 @@ composition failed: Component "<id>" failed to reach Initialized after initializ
   - Argument initialization failed: <message>
 ```
 
-and a message raised during a step is kept in the component's error list, while `fvqual run`
-prints only `workflow error: component '<id>' failed during update`. Each entry below says which
-applies. Appendix A.3 (@ref fvq_engine_msg_component) lists the messages with their causes.
+and a message raised during a step is printed after
+`workflow error: component '<id>' failed during update` as `error [<id>]: <message>`. Each entry
+below says which applies. Appendix A.3 (@ref fvq_engine_msg_component) lists the messages with their causes.
 
 ### 2.2.1 Summary of arguments and inputs {#fvq_inputs}
 
@@ -1101,7 +1101,7 @@ Remarks:
 - The values are read at the start of each coupling interval and held through it. A value set the
   input cannot apply (wrong length, a mesh without columns) is skipped with the warning
   `air temperature input ignored: <message>`, kept in the component's error list; `fvqual run`
-  does not print warnings.
+  prints it as `warning [<id>]: air temperature input ignored: <message>`.
 - A checkpoint saves the input's values with the rest of the state.
 
 Messages: `Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous.`
@@ -1861,8 +1861,9 @@ Remarks:
   worst edge index. Where *r* exceeds the limit, the sigma-coordinate pressure gradient over that
   edge is prone to error; smooth the bathymetry there or refine the mesh.
 - Exit status is 0 when no edge exceeds the limit and 1 when one does, so the command can gate a
-  script. All other failures also exit 1. A value that is not a number (`--layers ten`) aborts the
-  program with an uncaught `std::invalid_argument` and exit status 134.
+  script. All other failures also exit 1. A value that is not a number (`--layers ten`) is refused
+  with `error: --layers needs an integer, got 'ten'` (or `needs a number` for the real-valued
+  options) before the mesh is read; the `msg-mesh-option` case runs it.
 - `min centroid` is the shortest centroid-to-centroid distance across an interior edge. `water
   volume` integrates the extruded cells at the given surface.
 
@@ -2391,8 +2392,8 @@ Remarks:
   outgoing Riemann invariant of the interior (subcritical), or is `supercritical_depth_m` when that
   is positive. With *q* = 0 the edge is a wall. *q* may not be negative: use a stage or
   transmissive boundary to let water leave. A negative value in a schedule is not checked when the
-  run starts: it stops the run when its record time is reached, and `fvqual run` then reports only
-  `workflow error: component '<id>' failed during update`.
+  run starts: it stops the run when its record time is reached, and `fvqual run` then prints the
+  component's reason after `workflow error: component '<id>' failed during update`.
 - **Stage.** The edge imposes the stage and the velocity comes from the outgoing invariant, so
   water enters or leaves as the interior surface is below or above the stage. When the interior flow
   leaves supercritically the stage is not applied. A stage at or below the bed of the adjacent face
@@ -2763,7 +2764,7 @@ Remarks:
   outside [0, 1] are refused.
 - **Placement must describe an outflow** for every structure except a positive-capacity pump. A
   release structure with `"placement": "density-matched"` passes configuration and then fails at its
-  first step, and `fvqual run` reports only `workflow error: component '<id>' failed during update`.
+  first step; `fvqual run` prints the component's reason after `workflow error: component '<id>' failed during update`.
 - Structures are reported in `budget_<family>_structure_in` (positive pumps) and
   `budget_<family>_structure_out`.
 
@@ -3550,7 +3551,8 @@ Remarks:
   the next recorded interval and the last accepted id, so a restored component neither repeats
   nor skips an interval.
 
-Messages (step; `fvqual run` prints only `workflow error: component '<id>' failed during update`):
+Messages (step; `fvqual run` prints each after `workflow error: component '<id>' failed during update`
+as `error [<id>]: advancing the solver: <message>`):
 `transfer ID reused with different contents`;
 `transfer needs unique ID and interval starting at receiver time`;
 `invalid inflow column, amount or heat convention`; `unsupported inflow placement`;
@@ -3568,12 +3570,10 @@ conservative `tracer` and delivers water without naming it:
 fvqual run case.json
 exit 1
 workflow error: component 'basin' failed during update
+error [basin]: advancing the solver: declare mass, including zero, for every incoming species
 ```
 
-The component's own message is
-`advancing the solver: declare mass, including zero, for every incoming species`; a host that reads
-the component's errors (the C ABI, Python, HydroCoupleComposer) shows it. Adding
-`"species_mass_kg": {"tracer": 0}` to the inflow row lets the run complete.
+Adding `"species_mass_kg": {"tracer": 0}` to the inflow row lets the run complete.
 
 ### 2.7.4 Input: `integrated_inflows` {#fvq_engine_arg_integrated_inflows}
 

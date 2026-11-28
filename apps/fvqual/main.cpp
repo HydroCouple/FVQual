@@ -18,7 +18,10 @@
 #include "fvqual/state/statestore.h"
 #include "fvqual/version.h"
 
+#include <cerrno>
+#include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -71,6 +74,48 @@ bool argumentValue(int argc, char **argv, int index, std::string &value)
     return true;
 }
 
+/*!
+ * \brief Reads the value following \p index as a finite number, or reports
+ *        why not. The whole text must parse: `--surface 2m` is refused.
+ */
+bool numberValue(int argc, char **argv, int index, double &value)
+{
+    std::string text;
+    if (!argumentValue(argc, argv, index, text))
+        return false;
+    char *end = nullptr;
+    errno = 0;
+    value = std::strtod(text.c_str(), &end);
+    if (text.empty() || end != text.c_str() + text.size() || errno == ERANGE ||
+        !std::isfinite(value))
+    {
+        std::cerr << "error: " << argv[index] << " needs a number, got '" << text << "'\n";
+        return false;
+    }
+    return true;
+}
+
+/*!
+ * \brief Reads the value following \p index as an integer, or reports why not.
+ */
+bool integerValue(int argc, char **argv, int index, int &value)
+{
+    std::string text;
+    if (!argumentValue(argc, argv, index, text))
+        return false;
+    char *end = nullptr;
+    errno = 0;
+    const long parsed = std::strtol(text.c_str(), &end, 10);
+    if (text.empty() || end != text.c_str() + text.size() || errno == ERANGE ||
+        parsed < std::numeric_limits<int>::min() || parsed > std::numeric_limits<int>::max())
+    {
+        std::cerr << "error: " << argv[index] << " needs an integer, got '" << text << "'\n";
+        return false;
+    }
+    value = static_cast<int>(parsed);
+    return true;
+}
+
 int runMeshCommand(int argc, char **argv)
 {
     if (argc < 3)
@@ -96,39 +141,34 @@ int runMeshCommand(int argc, char **argv)
 
         if (flag == "--layers")
         {
-            if (!argumentValue(argc, argv, i, value))
+            if (!integerValue(argc, argv, i, spec.layerCount))
                 return EXIT_FAILURE;
-            spec.layerCount = std::stoi(value);
             ++i;
         }
         else if (flag == "--theta")
         {
-            if (!argumentValue(argc, argv, i, value))
+            if (!numberValue(argc, argv, i, spec.theta))
                 return EXIT_FAILURE;
-            spec.theta        = std::stod(value);
             spec.distribution = spec.theta > 0.0 ? SigmaSpec::Distribution::Stretched
                                                  : SigmaSpec::Distribution::Uniform;
             ++i;
         }
         else if (flag == "--surface")
         {
-            if (!argumentValue(argc, argv, i, value))
+            if (!numberValue(argc, argv, i, surface))
                 return EXIT_FAILURE;
-            surface = std::stod(value);
             ++i;
         }
         else if (flag == "--min-thickness")
         {
-            if (!argumentValue(argc, argv, i, value))
+            if (!numberValue(argc, argv, i, spec.minLayerThickness))
                 return EXIT_FAILURE;
-            spec.minLayerThickness = std::stod(value);
             ++i;
         }
         else if (flag == "--haney-limit")
         {
-            if (!argumentValue(argc, argv, i, value))
+            if (!numberValue(argc, argv, i, haneyLimit))
                 return EXIT_FAILURE;
-            haneyLimit = std::stod(value);
             ++i;
         }
         else if (flag == "--mesh-name")

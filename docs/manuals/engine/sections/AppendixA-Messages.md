@@ -14,7 +14,7 @@ A message reaches the user through one of three channels:
 
 | Channel | Where the text appears | Status |
 | --- | --- | --- |
-| The `fvqual` command line | standard error (results and reports on standard output) | exit status 0 on success, 1 on every failure; 134 when the program aborts (A.2) |
+| The `fvqual` command line | standard error (results and reports on standard output) | exit status 0 on success, 1 on every failure |
 | The FVQual component, in any host | the component's error list (`errors()`), with severity Fatal for a failure and Warning for a warning; the component's status becomes Failed on a failure | the host decides what to print |
 | The C ABI | `fvq_last_error()` on the calling thread | an `FVQ_*` status code (A.12) |
 
@@ -28,7 +28,7 @@ stages.
 | Reading one argument's payload | `composition failed: Component "<id>", argument "<argument>": <message>` | A.3, A.4.1 |
 | Initializing the component, including the preparation it rehearses | `composition failed: Component "<id>" failed to reach Initialized after initialize()` followed by the line `  - Argument initialization failed: <message>` | A.3 to A.11 |
 | Workflow validation | `invalid composition: component '<id>': <problem>`, one line per problem | A.3.2 |
-| A step | `workflow error: component '<id>' failed during update` | A.1 below |
+| A step | `workflow error: component '<id>' failed during update`, then `error [<id>]: <message>` | A.1 below |
 | Recording, finishing | the messages of A.2 | A.2 |
 
 A component that fails while it initializes reports every configuration problem it found, joined
@@ -36,23 +36,18 @@ by "; ", so one run lists them all. The stage prefixes inside the message
 (`building the horizontal mesh: `, `configuring reservoir operations: `, `compiling kinetics: `,
 ...) name the step of preparation that failed (A.3.6).
 
-**Step failures hide their detail.** When a component fails during a step, its message (for
-example `advancing the solver: declare mass, including zero, for every incoming species`) goes to
-its error list, but `fvqual run` prints only the workflow's line
-`workflow error: component '<id>' failed during update`. Messages this appendix marks as raised
-during a step are therefore visible only to hosts that read the component's errors: the C ABI
-(`fvq_last_error()`), the Python bindings and HydroCoupleComposer. To find the cause of a step
-failure under `fvqual run`, check the conditions listed for the step messages of the inputs in use
-(A.4.4, A.5, A.9), or run the same case through the Python bindings.
-
-**Warnings are not printed** by `fvqual run`; they stay in the component's error list
-(`air temperature input ignored: <message>`, A.3.7) or the workflow's (connection findings).
+**Component messages.** `fvqual run` prints every warning-or-worse entry of each component's error
+list once, when it appears: a failure reason as `error [<id>]: <message>` (after the workflow's line
+`workflow error: component '<id>' failed during update` for a step), and a warning as
+`warning [<id>]: <message>` (for example `air temperature input ignored: <message>`, A.3.7). The
+workflow's own warnings, such as connection findings, print as `workflow warning: <message>`. The
+lists are not drained: the run manifest records them as well.
 
 **Library texts.** Some messages are written by libraries FVQual uses and keep their wording: the
 HydroCouple SDK's composition, argument, mesh and sigma readers (A.3.1, A.8.4); the JSON library
 (`[json.exception.out_of_range.403] key '<key>' not found`,
 `[json.exception.type_error.302] type must be number, but is string`, parse errors); and the C++
-library (`map::at:  key not found` for a name outside a fixed list, `stoi: no conversion`).
+library (`map::at:  key not found` for a name outside a fixed list).
 
 ## A.2 Command Line {#fvq_engine_msg_cli}
 
@@ -105,7 +100,8 @@ Options for 'mesh':
 | `error: reservoir sigma extrusion requires declared bed elevations` | `runMeshCommand` | The path ends in `.json` and the package's elevation kind is not `bed-elevation`. Import the mesh with `--elevation-kind bed-elevation` when its z values are the reservoir bed. |
 | `error: <message>` | `runMeshCommand` | Reading the file, building the horizontal mesh or extruding the layers failed; the message is the reader's (SDK), A.8.1 or A.8.2. |
 | `error: the mesh carries no node elevations; FVQual needs bathymetry to build a sigma grid` | `runMeshCommand` | The UGRID mesh has no node z variable. Use a mesh with bed elevations at the nodes. |
-| `libc++abi: terminating due to uncaught exception of type std::invalid_argument: stoi: no conversion` (exit 134) | `runMeshCommand` | An option value that must be a number is not one (`--layers abc`); `--theta`, `--surface`, `--min-thickness` and `--haney-limit` abort the same way with `stod: no conversion`. Give a number. |
+| `error: <flag> needs an integer, got '<text>'` | `integerValue` | `--layers` is not a whole number (`--layers abc`). Give an integer. The `msg-mesh-option` case runs it. |
+| `error: <flag> needs a number, got '<text>'` | `numberValue` | `--theta`, `--surface`, `--min-thickness` or `--haney-limit` is not a finite number. Give one. |
 
 On success the command prints its report (`mesh`, `nodes`, `faces`, `edges`, `layers`, `cells`,
 `plan area`, `water volume`, `min centroid` and the Haney steepness summary) and exits 0, or 1 when
@@ -149,12 +145,15 @@ Without a composition path the command prints `usage: fvqual run <composition.js
 | `IO thread failed to start (code <n>)` | `runCompositionCommand` | A CSV writer could not initialize (for example, its file could not be opened). Check the writer paths. |
 | `workflow wiring failed: <message>` | `runCompositionCommand` | The SDK workflow refused a component. Internal; report it with the composition. |
 | `invalid composition: <problem>` | `runCompositionCommand` | Workflow validation found a problem, printed one per line as `component '<id>': <problem>` with a problem of A.3.2 or A.4.3. |
-| `workflow error: <message>` | `runCompositionCommand` | A step failed. The message is usually `component '<id>' failed during update`; the component's own message is not printed (A.1). |
+| `workflow error: <message>` | `runCompositionCommand` | The workflow failed. The message is usually `component '<id>' failed during update`; the component's own reason follows as `error [<id>]: <message>`. |
+| `workflow warning: <message>` | `runCompositionCommand` | A workflow warning, such as a connection finding. |
+| `error [<id>]: <message>`, `warning [<id>]: <message>` | `runCompositionCommand` | An entry of component `<id>`'s error list (A.3 to A.11), printed once when it appears. |
+| `composition failed to prepare` | `runCompositionCommand` | A component failed while the workflow prepared it; its reason follows as `error [<id>]: <message>`. |
 | `fvqual run requires live FVQual components for time-stamped output` | `runCompositionCommand` | A component block has `execution.mode` "open", so the SDK substituted a recorded-results component. Open recorded results in another host. |
 | `components reached different times; output requires a shared time coordinate` | `runCompositionCommand` | Two FVQual components stand at different times after a step. Give every component the same `coupling_interval_s` and `duration_s`. |
 | `recording output: <message>` | `runCompositionCommand` | The SDK could not capture an output for the CSV file, for example `nonfinite recorded interface elevation` when the state has turned NaN (A.9). Find the input that produced the non-finite value. |
 | `writer error (code <n>)` | `runCompositionCommand` | The writer thread failed while a snapshot was queued. Check disk space and the writer paths. |
-| `composition did not finish within its maximum steps` | `runCompositionCommand` | The workflow did not report Done within `workflow.max_steps` (1,000,000 when 0). Raise `max_steps`. The same text is printed when the workflow failed while preparing, which only a live donor's preflight can cause. |
+| `composition did not finish within its maximum steps (<n>)` | `runCompositionCommand` | The workflow did not report Done within `workflow.max_steps` (1,000,000 when 0). Raise `max_steps`. |
 | `IO finished with error code <n>` | `runCompositionCommand` | A writer failed while closing its file. |
 | `run manifest failed: <message>` | `runCompositionCommand` | The run manifest could not be written; the message is the SDK recorder's. |
 
@@ -195,7 +194,7 @@ often are listed here; the SDK manual's composition reference lists the rest. Al
 | `No resolver is installed for '<scheme>' URIs, so this argument cannot read <uri>` | SDK (`readReference`) | An `@uri` names a scheme other than `file:`; `fvqual run` installs no resolver. Use a local path. |
 | `Component "<id>" failed to reach Initialized after initialize()` | SDK (`ModelInitializer`, applying arguments) | The component failed to initialize; the next line, `  - Argument initialization failed: <message>`, gives FVQual's message. |
 | `component '<id>': <problem>` | SDK workflow validation | Printed after `invalid composition: `; the problem is one of A.3.2 or A.4.3. |
-| `component '<id>' failed during update` | SDK workflow | Printed after `workflow error: `; see A.1. |
+| `component '<id>' failed during update` | SDK workflow | Printed after `workflow error: `, then the component's reason; see A.1. |
 
 ### A.3.2 Geometry, clock and vertical grid
 
@@ -302,7 +301,8 @@ messages appear at initialization under `fvqual run`.
 ### A.3.7 Stepping and checkpoints
 
 These are raised during a step or by a host's checkpoint calls; under `fvqual run` a step failure
-prints only `workflow error: component '<id>' failed during update` (A.1).
+prints `workflow error: component '<id>' failed during update` and then the message as
+`error [<id>]: <message>` (A.1).
 
 | Message | Raised by | Cause and fix |
 | --- | --- | --- |
@@ -435,9 +435,9 @@ non-finite number: a literal such as `1e999` fails while the document is read
 so the "must be finite" checks below guard only programmatic callers. Through the C ABI,
 `fvq_sim_configure_json` and `fvq_sim_initialize` return `FVQ_ERR_INVALID_ARGUMENT` with the bare
 message in `fvq_last_error()`. The setter messages of A.5.4 to A.5.7 that are marked "during a step"
-come from `InternalModeSolver::advance`; under `fvqual run` they print only as
-`workflow error: component '<id>' failed during update` (the full text, prefixed
-`advancing the solver: `, is in the component's error list), and through the C ABI
+come from `InternalModeSolver::advance`; under `fvqual run` they print after
+`workflow error: component '<id>' failed during update` as
+`error [<id>]: advancing the solver: <message>`, and through the C ABI
 `fvq_sim_advance` returns `FVQ_ERR_INVALID_ARGUMENT` with the bare text.
 
 ### A.5.1 Rows, keys and common fields
@@ -834,7 +834,7 @@ The component, `fvqual mesh` and the C ABI pass these HydroCouple SDK messages t
 
 ## A.9 Hydrodynamic and Thermal Solvers {#fvq_engine_msg_hydro}
 
-These messages come from the internal (three-dimensional) and external (barotropic) modes of `src/hydro`, their checkpoints, the derivative traces, and the qualified thermal column. In `fvqual run`, solver set-up errors appear while the composition loads, because the validation probe runs `prepare()` inside `initialize()`: `composition failed: Component "<id>" failed to reach Initialized after initialize()`, then `  - Argument initialization failed: <stage>: <message>`, where `<stage>` is `initialising the solver` (`InternalModeSolver::initialize`), `configuring reservoir operations` (open boundaries and schedules), `applying mesh roughness`, `compiling kinetics` or `configuring derivatives` (the reactive trace that `conditional_species_derivatives` 1 starts). Errors during a coupling interval are wrapped `advancing the solver: <message>` (a recorded-inflow interval adds `; interval rolled back`), but `fvqual run` prints only `workflow error: component '<id>' failed during update`; the full text is in the component's `errors()`, which embedding hosts and HydroCouple Composer show. The C ABI returns the text in `fvq_last_error()`, mostly with `FVQ_ERR_INVALID_ARGUMENT` (`FVQ_ERR_DRY_COLUMN` when an initialization message contains "dry"). Many rows below are guards on the C++ API that no composition or C ABI call can reach; the table says so.
+These messages come from the internal (three-dimensional) and external (barotropic) modes of `src/hydro`, their checkpoints, the derivative traces, and the qualified thermal column. In `fvqual run`, solver set-up errors appear while the composition loads, because the validation probe runs `prepare()` inside `initialize()`: `composition failed: Component "<id>" failed to reach Initialized after initialize()`, then `  - Argument initialization failed: <stage>: <message>`, where `<stage>` is `initialising the solver` (`InternalModeSolver::initialize`), `configuring reservoir operations` (open boundaries and schedules), `applying mesh roughness`, `compiling kinetics` or `configuring derivatives` (the reactive trace that `conditional_species_derivatives` 1 starts). Errors during a coupling interval are wrapped `advancing the solver: <message>` (a recorded-inflow interval adds `; interval rolled back`), and `fvqual run` prints the full text as `error [<id>]: advancing the solver: <message>` after `workflow error: component '<id>' failed during update`; embedding hosts and HydroCouple Composer read it from the component's `errors()`. The C ABI returns the text in `fvq_last_error()`, mostly with `FVQ_ERR_INVALID_ARGUMENT` (`FVQ_ERR_DRY_COLUMN` when an initialization message contains "dry"). Many rows below are guards on the C++ API that no composition or C ABI call can reach; the table says so.
 
 ### A.9.1 Internal mode (src/hydro/internalmode.cpp)
 

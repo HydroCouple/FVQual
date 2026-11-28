@@ -1,0 +1,2 @@
+exit 1
+message error: --layers needs an integer, got 'abc'

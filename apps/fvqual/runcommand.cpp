@@ -138,7 +138,48 @@ int runCompositionCommand(int argc, char **argv)
         }
     }
 
+    // A component's diagnostic queue (IModelComponent::errors()) carries its
+    // failure reasons and warnings; the workflow's own errors only name the
+    // component. Print each warning-or-worse entry once, as it appears, without
+    // draining the queues: the run manifest records them too.
+    std::map<IModelComponent *, size_t> reported;
+    size_t                              workflowReported = 0;
+    const auto reportDiagnostics = [&]() {
+        const std::vector<ErrorEntry> workflowEntries = workflow.errors();
+        for (size_t i = workflowReported; i < workflowEntries.size(); ++i)
+        {
+            const ErrorEntry::Severity severity = workflowEntries[i].severity;
+            if (severity == ErrorEntry::Severity::Information)
+                continue;
+            std::cerr << (severity == ErrorEntry::Severity::Warning ? "workflow warning: "
+                                                                    : "workflow error: ")
+                      << workflowEntries[i].message << '\n';
+        }
+        workflowReported = workflowEntries.size();
+        for (IModelComponent *component : components)
+        {
+            const std::vector<ErrorEntry> entries = component->errors();
+            size_t &seen = reported[component];
+            for (size_t i = seen; i < entries.size(); ++i)
+            {
+                const ErrorEntry::Severity severity = entries[i].severity;
+                if (severity == ErrorEntry::Severity::Information)
+                    continue;
+                std::cerr << (severity == ErrorEntry::Severity::Warning ? "warning" : "error")
+                          << " [" << component->id() << "]: " << entries[i].message << '\n';
+            }
+            seen = entries.size();
+        }
+    };
+    const auto reportFailure = reportDiagnostics;
+
+    using WorkflowStatus = IWorkflowComponent::WorkflowStatus;
     workflow.initialize();
+    if (workflow.status() == WorkflowStatus::Failed)
+    {
+        reportFailure();
+        return EXIT_FAILURE;
+    }
     const std::vector<std::string> problems = workflow.validate();
     if (!problems.empty())
     {
@@ -146,10 +187,17 @@ int runCompositionCommand(int argc, char **argv)
             std::cerr << "invalid composition: " << problem << '\n';
         return EXIT_FAILURE;
     }
+    reportDiagnostics();
     workflow.prepare();
+    if (workflow.status() == WorkflowStatus::Failed)
+    {
+        std::cerr << "composition failed to prepare\n";
+        reportFailure();
+        return EXIT_FAILURE;
+    }
+    reportDiagnostics();
 
     // ── Run, snapshotting every capturable output every step ─────────────
-    using WorkflowStatus = IWorkflowComponent::WorkflowStatus;
     int step = 0;
     const int maximumSteps =
         spec.workflow.maxSteps > 0 ? spec.workflow.maxSteps : 1000000;
@@ -161,10 +209,10 @@ int runCompositionCommand(int argc, char **argv)
         ++step;
         if (workflow.status() == WorkflowStatus::Failed)
         {
-            for (const ErrorEntry &entry : workflow.errors())
-                std::cerr << "workflow error: " << entry.message << '\n';
+            reportFailure();
             return EXIT_FAILURE;
         }
+        reportDiagnostics();
         double elapsed = -1.0;
         for (IModelComponent *component : components)
         {
@@ -204,7 +252,9 @@ int runCompositionCommand(int argc, char **argv)
 
     if (workflow.status() != WorkflowStatus::Done)
     {
-        std::cerr << "composition did not finish within its maximum steps\n";
+        std::cerr << "composition did not finish within its maximum steps (" << maximumSteps
+                  << ")\n";
+        reportDiagnostics();
         return EXIT_FAILURE;
     }
     workflow.finish();
