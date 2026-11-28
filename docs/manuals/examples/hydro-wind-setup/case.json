@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "hydro-wind-setup"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [4, 3]},
+      "geometry_values": {"values": [400.0, 50.0, 5.0, 10.0, 600.0, 3600.0]},
+      "meteorology": {
+        "schema": "fvqual.operations/1.0",
+        "section": "meteorology",
+        "value": {
+          "values": {
+            "wind_speed_m_s": 5.0, "wind_towards_rad": 0.0,
+            "air_temperature_c": 10.0, "dew_point_c": 10.0
+          }
+        }
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

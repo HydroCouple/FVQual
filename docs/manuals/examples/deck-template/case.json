@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "deck-template"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 3, 25, 1800, 7200]},
+      "maximum_time_step_s": {"values": [300]},
+      "reaction_deck": {
+        "schema": "fvqual.operations/1.0",
+        "section": "reaction_deck",
+        "value": "[SPECIES]\nCOLI g/m3 100\nAGE d 0\n[CONSTANTS]\nk20 0.8/86400\ntheta 1.07\ncontact 1/24*86400\n[RATES]\nCOLI WATER 0 - k20 * theta ^ (__TEMPERATURE__ - 20) * COLI\nAGE WATER 1 / 86400\nAGE SURFACE 0 - AGE * __THICKNESS__ / contact\n"
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

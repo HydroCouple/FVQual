@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "ops-sources"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [3, 4]},
+      "geometry_values": {"values": [300, 50, 8, 15, 30, 120]},
+      "initial_temperature_c": {"values": [20, 16, 12, 8]},
+      "maximum_time_step_s": {"values": [10]},
+      "conservative_species": {"tracer": 0},
+      "sources": {
+        "schema": "fvqual.operations/1.0",
+        "section": "sources",
+        "value": [
+          {"id": "river", "column": 0, "discharge_m3_s": 0.5, "placement": "density-matched",
+           "temperature_c": 9, "concentrations": {"tracer": 0.002},
+           "schedule": [
+             {"time_s": 0,  "discharge_m3_s": 0.5, "temperature_c": 9,  "concentrations": {"tracer": 0.002}},
+             {"time_s": 60, "discharge_m3_s": 0.3, "temperature_c": 18, "concentrations": {"tracer": 0.001}}
+           ]},
+          {"id": "creek", "column": 0, "discharge_m3_s": 0.02, "temperature_c": 20},
+          {"id": "rain", "column": 1, "discharge_m3_s": 0.01, "placement": "surface", "temperature_c": 15},
+          {"id": "seepage", "column": 1, "discharge_m3_s": -0.005, "placement": "bed"},
+          {"id": "outfall", "column": 2, "discharge_m3_s": 0.05, "placement": "elevation",
+           "elevation_m": -5, "temperature_c": 11},
+          {"id": "intake", "column": 2, "discharge_m3_s": -0.4, "placement": "selective-withdrawal",
+           "elevation_m": -2, "width_m": 0, "withdrawal_angle_rad": 3.14159}
+        ]
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

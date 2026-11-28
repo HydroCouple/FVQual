@@ -23,6 +23,8 @@ th{background:#e8f0f2}pre{white-space:pre-wrap;overflow-wrap:anywhere;background
 code{overflow-wrap:anywhere}.image{text-align:center;margin:1rem auto}.image img{width:100%;max-width:760px}.caption{font-size:.9em;color:#3b535d}
 nav{padding:.8rem 0}nav a{display:inline-block;margin-right:1rem}p{margin:.7em 0}
 """
+MATHJAX = ("<script>window.MathJax={tex:{packages:{'[+]':['ams']}}};</script>"
+           "<script defer src='https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js'></script>")
 PAGE_ID = re.compile(r'(?:@page\s+|\{#)(fvq_\w+)')
 CHILD = re.compile(r'@subpage\s+(fvq_\w+)')
 
@@ -90,7 +92,9 @@ def reader(site, tree, files, root, printing):
     included = {page for page, _ in pages}
     title = BeautifulSoup(files[root].read_text(), "html.parser").select_one(".headertitle .title").get_text(strip=True)
     parts = [convert_page(files[k], k, d, site, included, printing) for k, d in pages]
-    return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + html.escape(title) + "</title><style>" + STYLE + "</style></head><body>" + "".join(parts) + "</body></html>", title
+    # The site renders formulas with MathJax 3, so the page text carries them as \(...\) and
+    # \[...\]. The HTML reader loads MathJax too (without a connection the TeX source shows).
+    return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + html.escape(title) + "</title><style>" + STYLE + "</style>" + MATHJAX + "</head><body>" + "".join(parts) + "</body></html>", title
 
 
 def print_pdf(document, title, filename, tmp):
@@ -104,7 +108,8 @@ def print_pdf(document, title, filename, tmp):
     # A long identifier in an argument table can have no natural TeX line break.
     # Preserve the spelling in the HTML and allow discretionary breaks in the PDF.
     content = str(soup)
-    subprocess.run(["pandoc", "-f", "html", "-t", "latex", "--top-level-division=section",
+    # tex_math_single_backslash makes pandoc read the \(...\) and \[...\] formulas as math.
+    subprocess.run(["pandoc", "-f", "html+tex_math_single_backslash", "-t", "latex", "--top-level-division=section",
                     "--lua-filter", str(HERE / "print.lua"), "--pdf-engine=xelatex",
                     "--toc", "--toc-depth=3", "-V", "geometry:margin=0.8in",
                     "-V", "mainfont=STIX Two Text", "-V", "monofont=Menlo",
@@ -127,7 +132,7 @@ def main():
         raise ValueError("Every manual page must occur once in the Doxygen hierarchy")
     document, _ = reader(site, tree, files, "fvq_manuals", False)
     (output / "FVQual-manuals.html").write_text("\n".join(line.rstrip() for line in document.splitlines()) + "\n")
-    for page, basename in (("fvq_user", "user-manual"), ("fvq_application", "application-manual"),
+    for page, basename in (("fvq_engine_manual", "user-manual"), ("fvq_application_manual", "application-manual"),
                            ("fvq_technical", "technical-manual"), ("fvq_manuals", "manuals")):
         document, title = reader(site, tree, files, page, True)
         with tempfile.TemporaryDirectory() as tmp:

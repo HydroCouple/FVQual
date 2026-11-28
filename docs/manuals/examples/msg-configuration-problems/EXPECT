@@ -1,0 +1,2 @@
+exit 1
+message basin length must be positive; coupling interval exceeds the end time, so the run would finish before its first exchange

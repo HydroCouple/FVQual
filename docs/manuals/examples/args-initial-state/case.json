@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "args-initial-state", "caption": "The three shapes of the initial-state arguments"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 6, 12, 1, 2]},
+      "layer_count": {"values": [3]},
+      "sigma_interfaces": {"values": [0, 0.2, 0.5, 1]},
+      "maximum_time_step_s": {"values": [0.5]},
+      "initial_surface_elevation_m": {"values": [0.02, 0]},
+      "initial_temperature_c": {"values": [20, 14, 8]},
+      "initial_velocity_x_m_s": {"values": [0.03, 0.02, 0.01, 0, 0, 0]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/results.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

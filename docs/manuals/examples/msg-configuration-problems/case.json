@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.1",
+  "components": [{
+    "id": "basin",
+    "arguments": {
+      "geometry_values": {"values": [0, 50, 5, 10, 7200, 3600]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"}
+}

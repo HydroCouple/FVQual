@@ -1,0 +1,17 @@
+# The YAML form of a composition. schema_version is left out: the YAML reader turns
+# 1.1 (quoted or not) into a number, which the parser refuses; without it the document
+# reads as version 1.0, which FVQual treats the same way.
+metadata: {id: args-yaml}
+components:
+  - id: basin
+    info: {component_info_id: fvqual.component}
+    arguments:
+      geometry_counts: [3, 2]
+      geometry_values: {"@uri": geometry.json}
+      duration_s: {values: [120]}
+      coupling_interval_s: {values: [60]}
+      conservative_species: {"@uri": species.json}
+workflow: {strategy: time_stepped}
+writers:
+  - {type: csv, path: output/results.csv}
+run: {manifest: output/run.json}

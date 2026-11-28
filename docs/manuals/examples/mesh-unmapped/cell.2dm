@@ -1,0 +1,11 @@
+; One 10 m quad, 4 m deep, with two native boundary rows.
+[2D_VERTICES]
+ 0  0 -4
+10  0 -4
+10 10 -4
+ 0 10 -4
+[2D_QUADS]
+ 0 1 2 3 0.03 4
+[2D_BOUNDARY_CONDITIONS]
+ 0 0 OUTFLOW
+ 0 2 WALL

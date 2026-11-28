@@ -1,0 +1,31 @@
+; Dissolved oxygen with temperature-dependent BOD decay, surface reaeration,
+; a sediment oxygen demand that switches off under anoxia, and settling solids.
+[SPECIES]
+;; id    units   initial        qualifier
+   DO     g/m3    8.0
+   BOD    g/m3    3.0
+   SS     g/m3    5.0
+   SSBED  g/m2    0              BENTHIC
+
+[CONSTANTS]
+;; name  value (one token: a number or a variable-free expression)
+   kd     0.3/86400             ; BOD decay at 20 C (1/s)
+   theta  1.047                 ; Arrhenius multiplier per degree C
+   kl     2.0/86400             ; reaeration transfer velocity (m/s)
+   dosat  9.0                   ; saturation (g/m3)
+   sod    0.5/86400             ; sediment oxygen demand (g/m2/s)
+
+[RATES]
+;; species  scope    expression (the rest of the line)
+   BOD      WATER    0 - kd * theta^(__TEMPERATURE__ - 20) * BOD
+   DO       WATER    0 - kd * theta^(__TEMPERATURE__ - 20) * BOD
+   DO       SURFACE  kl * max(dosat - DO, 0)
+   DO       BED      0 - sod * step(DO - 0.5)
+
+[SETTLING]
+;; species  velocity (m/s)  benthic receiver
+   SS       2.0/86400       SSBED
+
+[LIGHT]
+;; species  specific attenuation (m2/g)
+   SS       0.05

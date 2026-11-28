@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "forcing-boundaries"},
+  "components": [{
+    "id": "channel",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [4, 2]},
+      "geometry_values": {"values": [400, 20, 3, 15, 2, 6]},
+      "maximum_time_step_s": {"values": [1]},
+      "conservative_species": {"tracer": 0},
+      "open_boundaries": {
+        "schema": "fvqual.operations/1.0",
+        "section": "open_boundaries",
+        "value": [
+          {"id": "river", "type": "inflow", "node_pairs": [[0, 5]],
+           "specific_discharge_m2_s": 0.02, "temperature_c": 12,
+           "concentrations": {"tracer": 0.001},
+           "schedule": [
+             {"time_s": 0, "specific_discharge_m2_s": 0.02, "temperature_c": 12, "concentrations": {"tracer": 0.001}},
+             {"time_s": 3, "specific_discharge_m2_s": 0.03, "temperature_c": 10, "concentrations": {"tracer": 0.002}}
+           ]},
+          {"id": "lake", "type": "stage", "node_pairs": [[9, 4]], "stage_m": 0,
+           "schedule": [{"time_s": 0, "stage_m": 0}, {"time_s": 4, "stage_m": 0.01}]},
+          {"id": "overbank", "type": "transmissive", "node_pairs": [[1, 2], [2, 3]]},
+          {"id": "levee", "type": "wall", "node_pairs": [[5, 6]]}
+        ]
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

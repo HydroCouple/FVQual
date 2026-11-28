@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.1",
+  "components": [{
+    "id": "basin",
+    "arguments": {
+      "layers": {"values": [3]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"}
+}

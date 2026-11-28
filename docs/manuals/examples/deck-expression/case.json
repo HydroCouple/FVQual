@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "deck-expression"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 4, 20, 900, 3600]},
+      "maximum_time_step_s": {"values": [300]},
+      "kinetics_file": {"@uri": "oxygen.rxn"},
+      "reaction_constants": {"kd": 4.0509259259e-6}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

@@ -1,0 +1,24 @@
+;; UNITS: ft
+;; SOURCE_CRS: LOCAL
+; A pond surveyed in feet: two triangles and one quad.
+[2D_VERTICES]
+;;  x      y      z (bed elevation)
+    0      0     -20
+   50      0     -20
+   50     50     -24
+    0     50     -24
+  100      0     -20
+  100     50     -24
+[2D_TRIANGLES]
+;; n0 n1 n2  Manning  depth  tag
+   1  4  2   0.030    20     "east bay"
+   4  5  2   0.030    22     "east bay"
+[2D_QUADS]
+;; n0 n1 n2 n3  Manning  tag (no depth)
+   0  1  2  3   0.025    inlet
+[2D_BOUNDARY_CONDITIONS]
+;; face  local_edge  type    param1  param2  group
+   2     2           INFLOW  0.5     *       west
+   0     2           WALL
+[2D_INFILTRATION]
+   2     CONSTANT    0.1

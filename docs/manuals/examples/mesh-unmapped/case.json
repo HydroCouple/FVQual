@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "mesh-unmapped"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "mesh": {"@uri": "cell.mesh.json"},
+      "layer_count": {"values": [2]},
+      "duration_s": {"values": [2]},
+      "coupling_interval_s": {"values": [1]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

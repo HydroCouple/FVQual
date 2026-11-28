@@ -4,20 +4,20 @@ FVQual follows water, heat and dissolved or particulate constituents through a l
 
 ## Engine and application manuals
 
-- @subpage fvq_user — prepare the domain, author inputs, run the engine, read reports, and diagnose errors. For file layouts, see @ref fvq_meshtext, @ref fvq_meshpackage and @ref fvq_decks.
-- @subpage fvq_application — follow worked investigations of operating rules, chemical reactions, coupled inflows and seasonal field observations.
+- @subpage fvq_engine_manual — the conceptual model, the input file reference, files and commands, reports, programming interfaces and messages. Every input FVQual reads is described in @ref fvq_engine_ch2_input_file "Chapter 2", with runnable examples.
+- @subpage fvq_application_manual — follow worked investigations of operating rules, chemical reactions, coupled inflows and seasonal field observations.
 
 ## Technical reference manuals
 
 - @subpage fvq_technical — governing equations and numerical methods, organized into two volumes.
-  - @ref fvq_hydraulics — storage, free-surface flow, stratified circulation, mixing and withdrawal structures.
-  - @ref fvq_quality — surface heat exchange, radiation, constituent transport and reaction kinetics.
+  - @ref fvq_hydrodynamics_reference_manual — storage, free-surface flow, stratified circulation, mixing and withdrawal structures.
+  - @ref fvq_quality_reference_manual — surface heat exchange, radiation, constituent transport and reaction kinetics.
 
 See @ref fvq_verification for analytical and field comparisons, @ref fvq_lineage for sources and implementation history, and @ref fvq_symbols for notation.
 
 ## Interfaces and implementation
 
-Use @ref fvq_interfaces for component, C and Python entry points.
+Use @ref fvq_engine_ch5_api for component, C and Python entry points.
 See @subpage fvq_status for implemented capabilities and outstanding qualification.
 
 The worked cases use the small synthetic basins shipped with the engine. All commands assume the FVQual repository root and a build directory named `build`.

@@ -1,0 +1,3 @@
+# A native OUTFLOW row needs an FVQual open-boundary operation; WALL rows do not. The run is refused (exit 1).
+import-mesh cell.2dm cell.mesh.json --crs LOCAL --datum cell-datum --elevation-kind bed-elevation
+run case.json

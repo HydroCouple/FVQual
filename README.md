@@ -22,9 +22,9 @@ OpenSWMM networks, groundwater, and stream-temperature components.
 
 The [FVQual manuals](docs/manuals/manuals.md) cover model setup, worked applications, and the formulations used by the engine.
 
-- [Engine User Manual](docs/manuals/engine/user.md) — prepare a mesh, specify inputs and boundary conditions, run a case, and read the output. The [mesh file formats](docs/manuals/engine/sections/meshtext.md) and [three-face tutorial](docs/manuals/engine/sections/meshcase.md) include complete input files.
+- [Engine Manual](docs/manuals/engine/engine_manual.md) — prepare a mesh, specify inputs and boundary conditions, run a case, and read the output. Its [input file reference](docs/manuals/engine/sections/Chapter2-InputFileReference.md), with the mesh file formats and the three-face case, includes complete input files.
 - [Application Manual](docs/manuals/application/application.md) — investigate reservoir operations, reactive transport, SWMM exchange, and seasonal temperature at DeGray.
-- [Technical Reference Manuals](docs/manuals/reference/technical.md) — read [Reservoir Hydrodynamics and Operations](docs/manuals/reference/hydraulics.md) or [Heat and Water Quality](docs/manuals/reference/quality.md). The [verification cases](docs/manuals/reference/verification.md) and [formulation lineage](docs/manuals/reference/lineage.md) connect the methods to tests, observations, and sources.
+- [Technical Reference Manuals](docs/manuals/reference/technical.md) — read the [Hydrodynamics Reference Manual](docs/manuals/reference/hydrodynamics.md) or the [Water Quality Reference Manual](docs/manuals/reference/quality.md). The [verification cases](docs/manuals/reference/verification.md) and [formulation lineage](docs/manuals/reference/lineage.md) connect the methods to tests, observations, and sources.
 
 To build the site locally, run `doxygen` from the repository root or the `docs` directory. From inside `docs`, open `doxygen/html/index.html`. From the repository root, open `docs/doxygen/html/index.html`. The [build script](docs/build-manuals.sh) also works when invoked by its absolute path.
 

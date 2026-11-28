@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.1",
+  "components": [{
+    "id": "basin",
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 6, 12, 1, 2]},
+      "initial_temperature_c": {"values": [20, 14, 8, 6]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"}
+}

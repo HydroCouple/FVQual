@@ -1,0 +1,2 @@
+exit 1
+message Argument initialization failed: inflow series horizon must equal the configured end time

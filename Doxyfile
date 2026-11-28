@@ -35,7 +35,7 @@ INPUT                  = include \
                          src \
                          docs/manuals \
                          README.md
-EXAMPLE_PATH           = docs/manuals/examples/three-face
+EXAMPLE_PATH           = docs/manuals/examples
 IMAGE_PATH             = docs/manuals/figures
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = README.md
@@ -116,3 +116,12 @@ MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
 
 GENERATE_LATEX         = NO
+
+# Formulas (\f$ ... \f$, \f[ ... \f]) render in the browser with MathJax 3, as in the
+# OpenSWMM Engine and HydroCouple SDK manuals, so the build needs no LaTeX. Doxygen appends
+# es5/tex-chtml.js to MATHJAX_RELPATH.
+USE_MATHJAX            = YES
+MATHJAX_VERSION        = MathJax_3
+MATHJAX_FORMAT         = chtml
+MATHJAX_RELPATH        = https://cdn.jsdelivr.net/npm/mathjax@3
+MATHJAX_EXTENSIONS     = ams

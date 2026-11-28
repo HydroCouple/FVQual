@@ -8,7 +8,7 @@
 | Does bathymetry induce artificial flow? | Still water over an uneven bed and stratified rest above sloping layers | Examine maximum velocity as well as surface elevation |
 | Does an advected front stay sharp? | Uniform translation of a square pulse with an exact shifted solution | Compare width, peak, bounds, total mass and integrated absolute error for upwind and MUSCL + FCT. See @ref fvq_transport |
 | Does density drive the internal mode correctly? | Two-layer internal seiche and lock-exchange front speed | Check the internal period, front arrival and response to mesh refinement |
-| Are source and outlet schedules integrated correctly? | Independently integrate the piecewise-constant controls across irregular knots | Compare gross inputs, outputs and final storage with @ref fvq_operations |
+| Are source and outlet schedules integrated correctly? | Independently integrate the piecewise-constant controls across irregular knots | Compare gross inputs, outputs and final storage with @ref fvq_application_ch1_operating_rules |
 | Can the model predict a real temperature profile? | DeGray observed profiles matched in time and depth on common support | Examine errors by season and by depth, deep warming and mixed-layer timing. Record forcing, bathymetry, observation coverage and refinement |
 
 To rerun the compiled suite and regenerate numerical benchmarks from the repository root:
@@ -29,7 +29,7 @@ For an application, compare stored geometry and time axes with the observation o
 
 ## Reproduce the manual figures
 
-Create the imported mesh, then run the operations and reactive compositions following @ref fvq_geometry, @ref fvq_operations and @ref fvq_start. Generate `verification/data.json` using the benchmark command above. With Python and Matplotlib installed, run:
+Create the imported mesh, then run the operations and reactive compositions following @ref fvq_geometry, @ref fvq_application_ch1_operating_rules and @ref fvq_engine_ch3_files. Generate `verification/data.json` using the benchmark command above. With Python and Matplotlib installed, run:
 
 ~~~sh
 python3 docs/manuals/figures/generate.py
@@ -41,4 +41,22 @@ The script reads the example mesh, compositions, recorded CSVs, benchmark output
 
 The benchmark driver contains nine cases. Ritter dam break tests a moving dry front in the external solver; quantify the front position as well as integrated depth error. A surface seiche tests the gravity-wave period. Steady wind setup tests the balance between stress and surface slope. A translated square pulse distinguishes boundedness from numerical diffusion. The internal seiche and lock exchange test the much slower density-driven wave and gravity-current front. The sudden stage drop tests the outgoing invariant. The radiating-end case measures reflected energy. The MacDonald case tests friction and bed pressure against a manufactured steady profile. See @ref fvq_flow_sources and [the nine scenario definitions](../../../verification/scenarios.cpp).
 
-For any claimed improvement state the grid spacing, layer count, timestep control, observable, analytical or observational reference, error norm and response to refinement. A reduced norm in one configuration does not ensure convergence in another. The archived DeGray field summary and input hashes used by the sixth manual figure can be reconstructed as described in @ref fvq_field.
+For any claimed improvement state the grid spacing, layer count, timestep control, observable, analytical or observational reference, error norm and response to refinement. A reduced norm in one configuration does not ensure convergence in another. The archived DeGray field summary and input hashes used by the sixth manual figure can be reconstructed as described in @ref fvq_application_ch4_degray.
+
+## Checks the manuals cite
+
+Every input example in @ref fvq_engine_ch2_input_file "Chapter 2" and the runnable cases in the
+reference volumes are ctest tests labeled `docs-example` (`docs/manuals/examples/`); run them with
+`ctest --test-dir build -L docs-example`. Each copies its folder into `build/docs-examples/<name>/`,
+runs the `fvqual` commands it lists and checks the outcome, so a manual cannot show an input the
+engine rejects. The reference chapters also cite these compiled tests:
+
+| Test | What it establishes |
+|---|---|
+| `docs.example.hydro-wind-setup` | Wind setup in a closed basin against the analytic slope (hydrodynamics Chapter 11) |
+| `tests/test_momentumgeometry.cpp`, `tests/test_conveyance.cpp`, `tests/test_grossturnover.cpp` | Momentum geometry, conveyance depths and gross-turnover limits |
+| `CompletionReplay`, `CompletionCoupling` (`tests/test_completion.cpp`) | Replay and coupled-transfer completion with receipts |
+| `verification/interfaces/vertical_cfl_selfreference.cpp` | The vertical Courant limit against a self-referenced solution |
+| `tests/test_w2bathymetry.cpp` | CE-QUAL-W2 bathymetry import and mesh-volume gates |
+| `ReactionFile.AFileAndATemplateProduceTheSameModel` (`tests/test_reactionfile.cpp`) | A reaction deck and the equivalent template build the same model |
+

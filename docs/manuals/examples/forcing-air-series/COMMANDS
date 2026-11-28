@@ -1,0 +1,3 @@
+# One air-temperature series, from a CSV file and inline; both runs record the same heat budget.
+run case.json
+run case-inline.json

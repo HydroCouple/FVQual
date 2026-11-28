@@ -1,0 +1,8 @@
+; BODD is a typo for BOD. The deck parses; binding the rate law refuses it.
+[SPECIES]
+   DO    g/m3  8
+   BOD   g/m3  3
+[CONSTANTS]
+   kd    0.3/86400
+[RATES]
+   DO    WATER  0 - kd * BODD

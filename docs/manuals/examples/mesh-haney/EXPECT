@@ -1,0 +1,3 @@
+# The last command fails the Haney screen at the default limit.
+exit 1
+message interior edge(s) exceed the limit

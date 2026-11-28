@@ -1,0 +1,4 @@
+# SWMM-2D text in feet: import with explicit units, qualify the package, then inspect a stretched sigma grid.
+import-mesh pond.2dm pond.mesh.json --crs LOCAL --datum pond-survey --elevation-kind bed-elevation --xy-units ft --z-units ft --depth-units ft
+inspect-mesh pond.mesh.json --report pond-geometry.json
+mesh pond.mesh.json --layers 4 --theta 2 --surface 0 --min-thickness 0.2

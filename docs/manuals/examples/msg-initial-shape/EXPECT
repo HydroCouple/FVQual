@@ -1,0 +1,2 @@
+exit 1
+message Argument initialization failed: initial_temperature_c has an incompatible shape

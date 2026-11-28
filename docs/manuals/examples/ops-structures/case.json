@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "ops-structures"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 4]},
+      "geometry_values": {"values": [200, 100, 10, 15, 30, 120]},
+      "initial_temperature_c": {"values": [24, 18, 12, 8]},
+      "maximum_time_step_s": {"values": [10]},
+      "structures": {
+        "schema": "fvqual.operations/1.0",
+        "section": "structures",
+        "value": [
+          {"id": "spillway", "type": "weir", "column": 1, "crest_elevation_m": -0.2,
+           "width_m": 10, "coefficient": 1.84, "placement": "surface"},
+          {"id": "gate", "type": "orifice", "column": 1, "crest_elevation_m": -6,
+           "area_m2": 0.5, "opening": 0.5, "tailwater_elevation_m": -20,
+           "schedule": [{"time_s": 0, "opening": 0.5}, {"time_s": 60, "opening": 1}]},
+          {"id": "culvert", "type": "pipe", "column": 1, "crest_elevation_m": -3,
+           "area_m2": 0.3, "tailwater_elevation_m": -4, "scheduled_discharge_m3_s": 0.5},
+          {"id": "upper", "type": "orifice", "column": 1, "crest_elevation_m": -2, "area_m2": 1},
+          {"id": "lower", "type": "orifice", "column": 1, "crest_elevation_m": -8, "area_m2": 1},
+          {"id": "drawdown", "type": "pump", "column": 1, "capacity_m3_s": -0.2,
+           "start_elevation_m": -0.01, "stop_elevation_m": -0.05, "placement": "bed"},
+          {"id": "return", "type": "pump", "column": 0, "capacity_m3_s": 0.1, "temperature_c": 14}
+        ]
+      },
+      "outlet_groups": {
+        "schema": "fvqual.operations/1.0",
+        "section": "outlet_groups",
+        "value": [
+          {"id": "release", "ports": ["upper", "lower"], "demand_m3_s": 0.6,
+           "target_temperature_c": 15, "blend": true,
+           "schedule": [
+             {"time_s": 0,  "demand_m3_s": 0.6, "target_temperature_c": 15},
+             {"time_s": 60, "demand_m3_s": 0.3, "target_temperature_c": 20}
+           ]}
+        ]
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

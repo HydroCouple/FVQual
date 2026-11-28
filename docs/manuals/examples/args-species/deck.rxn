@@ -1,0 +1,11 @@
+; Synthetic first-order conversion of A into B; not a field calibration.
+[SPECIES]
+A kg/m3 0.001
+B kg/m3 0
+
+[CONSTANTS]
+k 0.0001
+
+[RATES]
+A WATER -k*A
+B WATER k*A

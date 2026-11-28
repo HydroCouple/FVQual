@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "args-species", "caption": "Deck species, a conservative tracer, a constant override and derivatives"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 2]},
+      "geometry_values": {"values": [100, 20, 4, 15, 600, 1800]},
+      "kinetics_file": {"@uri": "deck.rxn"},
+      "reaction_constants": {"k": 0.0002},
+      "conservative_species": {"dye": 0.5},
+      "conditional_species_derivatives": {"values": [1]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/results.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

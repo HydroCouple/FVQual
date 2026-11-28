@@ -1,0 +1,15 @@
+{
+  "schema": "fvqual.inflow-series/1.0",
+  "units": {"time": "elapsed_s", "water": "m3",
+            "heat": "J_relative_to_0_degC", "species": "kg"},
+  "species": {"tracer": {"units": "kg/m3", "initial": 0}},
+  "frames": [
+    {"id": "event/0", "start_s": 0, "end_s": 30,
+     "inflows": [{"column": 0, "placement": "surface", "volume_m3": 0.5,
+                  "heat_j": 41860000, "species_mass_kg": {"tracer": 0.01}}]},
+    {"id": "event/1", "start_s": 30, "end_s": 45,
+     "inflows": [{"column": 1, "placement": "bed", "volume_m3": 0.25,
+                  "heat_j": 4186000, "species_mass_kg": {"tracer": 0}}]},
+    {"id": "event/2", "start_s": 45, "end_s": 60, "inflows": []}
+  ]
+}

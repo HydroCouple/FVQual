@@ -1,0 +1,2 @@
+exit 1
+message imported boundary 'OUTFLOW' needs an explicit FVQual boundary mapping

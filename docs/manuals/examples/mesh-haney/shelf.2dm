@@ -1,0 +1,11 @@
+; Two 10 m quads across a steep shelf: 1 m deep on the west edge, 9 m on the east.
+[2D_VERTICES]
+ 0  0  -1
+10  0  -9
+20  0  -9
+ 0 10  -1
+10 10  -9
+20 10  -9
+[2D_QUADS]
+ 0 1 4 3  0.03
+ 1 2 5 4  0.03

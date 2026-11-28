@@ -1,0 +1,4 @@
+# Screen a steep shelf for sigma pressure-gradient error. The looser limit passes; the default 0.2 fails (exit 1).
+import-mesh shelf.2dm shelf.mesh.json --crs LOCAL --datum shelf-datum --elevation-kind bed-elevation
+mesh shelf.mesh.json --layers 5 --surface 0 --haney-limit 0.3
+mesh shelf.mesh.json --layers 5 --surface 0

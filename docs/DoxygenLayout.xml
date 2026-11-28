@@ -5,11 +5,11 @@
   <navindex>
     <tab type="mainpage" visible="yes" title="FVQual"/>
     <tab type="usergroup" visible="yes" title="Manuals" url="@ref fvq_manuals">
-      <tab type="user" title="Engine User Manual" url="@ref fvq_user"/>
-      <tab type="user" title="Application Manual" url="@ref fvq_application"/>
+      <tab type="user" title="Engine Manual" url="@ref fvq_engine_manual"/>
+      <tab type="user" title="Application Manual" url="@ref fvq_application_manual"/>
       <tab type="user" title="Technical Reference Manuals" url="@ref fvq_technical"/>
-      <tab type="user" title="Reservoir Hydrodynamics and Operations" url="@ref fvq_hydraulics"/>
-      <tab type="user" title="Heat and Water Quality" url="@ref fvq_quality"/>
+      <tab type="user" title="Hydrodynamics Reference Manual" url="@ref fvq_hydrodynamics_reference_manual"/>
+      <tab type="user" title="Water Quality Reference Manual" url="@ref fvq_quality_reference_manual"/>
     </tab>
     <tab type="pages" visible="yes" title="" intro=""/>
     <tab type="topics" visible="yes" title="" intro=""/>
