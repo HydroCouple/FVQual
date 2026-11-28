@@ -29,8 +29,9 @@
             "dependencies": [
                 {
                     "name": "netcdf-c",
+                    "default-features": false,
                     "features": [
-                        "hdf5"
+                        "netcdf-4"
                     ]
                 }
             ]

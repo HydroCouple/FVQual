@@ -57,7 +57,9 @@ jobs:
 
       # GoogleTest comes from vcpkg.json's "tests" feature, at the same vcpkg
       # commit as the manifest's builtin-baseline. Without it the test suite
-      # is skipped with only a warning.
+      # is skipped with only a warning. NetCDF-4 comes from its "netcdf"
+      # feature; FVQual_USE_NETCDF turns it on for FVQual and USE_NETCDF for
+      # the SDK built in-tree, which mesh packages need.
       - name: Set up vcpkg (manifest mode)
         uses: lukka/run-vcpkg@v11
         with:
@@ -73,11 +75,12 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE=${{ env.VCPKG_ROOT }}/scripts/buildsystems/vcpkg.cmake
-          -DVCPKG_MANIFEST_FEATURES=tests
+          "-DVCPKG_MANIFEST_FEATURES=tests;netcdf"
           -DFVQual_SDK_SOURCE_DIR=${{ github.workspace }}/HydroCoupleSDK
           -DHYDROCOUPLE_INCLUDE_DIR=${{ github.workspace }}/HydroCouple/include
           -DFVQual_BUILD_TESTS=ON
-          -DFVQual_USE_NETCDF=OFF
+          -DFVQual_USE_NETCDF=ON
+          -DUSE_NETCDF=ON
           -DBUILD_TOOLS=ON
           -DBUILD_TESTS=OFF
 
