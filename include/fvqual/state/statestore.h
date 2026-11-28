@@ -25,9 +25,11 @@
  *   integrator both want.
  *
  * Vertical velocity `w` is carried as a full prognostic-capable array even
- * though the hydrostatic core only diagnoses it from continuity. That is the
- * non-hydrostatic seam: adding a pressure-correction module
- * later needs no change to the state layout.
+ * though the hydrostatic core only diagnoses it from continuity, in its own
+ * workspace. That is the non-hydrostatic seam: adding a pressure-correction
+ * module later needs no change to the state layout. Until then `w`, `kz` and
+ * `km` are allocated and checkpointed but not written, so they hold zeros; the
+ * internal mode keeps its vertical velocity and mixing coefficients itself.
  *
  * \threadsafety Plain data; callers coordinate access.
  */
@@ -87,9 +89,9 @@ public:
 
     // ── Per interface ─────────────────────────────────────────────────────
 
-    std::vector<double> w;  //!< Vertical velocity (m/s) — see the seam above.
-    std::vector<double> kz; //!< Vertical eddy diffusivity for scalars (m²/s).
-    std::vector<double> km; //!< Vertical eddy viscosity for momentum (m²/s).
+    std::vector<double> w;  //!< Vertical velocity (m/s); not written yet (the seam above).
+    std::vector<double> kz; //!< Vertical eddy diffusivity for scalars (m²/s); not written yet.
+    std::vector<double> km; //!< Vertical eddy viscosity for momentum (m²/s); not written yet.
 
     // ── Transported scalars — species-major over cells ────────────────────
 
