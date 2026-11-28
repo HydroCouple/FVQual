@@ -8,7 +8,9 @@
 # arguments to fvqual ("run case.json" when there is no COMMANDS file; blank lines and lines
 # starting with # are skipped). Every command must succeed, except that SOURCE/EXPECT may state the
 # outcome of the last one: an "exit <code>" line, and "message <text>" lines that must each appear
-# in its output. Each command's output is kept in WORK/command-<n>.log for review.
+# in its output. Each command's output is kept in WORK/command-<n>.log for review. A command that
+# reports the SDK lacks an optional feature the example needs (NetCDF mesh packages, yaml-cpp)
+# ends the example with "docs example skipped: ...", which ctest reports as a skipped test.
 
 foreach(variable FVQUAL SOURCE WORK)
     if(NOT DEFINED ${variable})
@@ -61,6 +63,13 @@ foreach(command IN LISTS commands)
                     WORKING_DIRECTORY "${WORK}"
                     RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
     file(WRITE "${WORK}/command-${index}.log" "fvqual ${command}\nexit ${status}\n${out}${err}")
+    foreach(gap "mesh packages require an SDK built with NetCDF" "has no yaml-cpp support")
+        string(FIND "${out}${err}" "${gap}" at)
+        if(NOT at EQUAL -1)
+            message(STATUS "docs example skipped: fvqual ${command} reports '${gap}'")
+            return()
+        endif()
+    endforeach()
     if(index LESS count)
         if(NOT status EQUAL 0)
             message(FATAL_ERROR "fvqual ${command} failed (exit ${status}):\n${out}${err}")
