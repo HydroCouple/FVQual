@@ -1,0 +1,2 @@
+exit 1
+message unknown inflow placement 'top'; use uniform, surface, bed, elevation or density-matched

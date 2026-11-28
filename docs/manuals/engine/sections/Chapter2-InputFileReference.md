@@ -650,7 +650,7 @@ Remarks:
   examples use 0.1 s and 0.5 s.
 
 Messages (initialization): `maximum_time_step_s requires one finite value`;
-`diffusivity must be nonnegative and maximum time step must exceed the minimum` (raised when the
+`diffusivity must be nonnegative and maximum time step must not be less than the minimum` (raised when the
 value is below 0.001 s).
 
 ### 2.2.10 Argument: `horizontal_diffusivity_m2_s` {#fvq_engine_arg_horizontal_diffusivity_m2_s}
@@ -674,7 +674,7 @@ Remarks:
 - `conditional_species_derivatives` = 1 requires zero.
 
 Messages (initialization): `horizontal_diffusivity_m2_s requires one finite value`;
-`diffusivity must be nonnegative and maximum time step must exceed the minimum`.
+`diffusivity must be nonnegative and maximum time step must not be less than the minimum`.
 
 ### 2.2.11 Argument: `epoch_julian_day` {#fvq_engine_arg_epoch_julian_day}
 
@@ -3511,7 +3511,7 @@ Messages (all at payload time, after
 `Recorded receiver column must be an integer index`;
 `invalid inflow column/water/heat/elevation`; `invalid species mass`;
 `water-associated heat requires water`; `inflow series contains no intervals`;
-`map::at:  key not found` (an unknown `placement`; the text is the C++ library's);
+`unknown inflow placement '<placement>'; use uniform, surface, bed, elevation or density-matched`;
 `[json.exception.out_of_range.403] key '<key>' not found` (a required key is missing) and other
 JSON library messages for a wrong type.
 

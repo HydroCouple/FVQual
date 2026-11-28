@@ -47,7 +47,7 @@ lists are not drained: the run manifest records them as well.
 HydroCouple SDK's composition, argument, mesh and sigma readers (A.3.1, A.8.4); the JSON library
 (`[json.exception.out_of_range.403] key '<key>' not found`,
 `[json.exception.type_error.302] type must be number, but is string`, parse errors); and the C++
-library (`map::at:  key not found` for a name outside a fixed list).
+library.
 
 ## A.2 Command Line {#fvq_engine_msg_cli}
 
@@ -213,7 +213,7 @@ joined by "; ".
 | `layer_count disagrees with sigma_interfaces` | `readReservoirArguments` | Both are given and `sigma_interfaces` does not have `layer_count` + 1 values. |
 | `<argument> has an incompatible shape` | `readReservoirArguments` | An initial-state argument has a length other than those allowed: `initial_surface_elevation_m` 1 or one per column; `initial_temperature_c` 1, one per layer or one per cell; the velocities 1 or one per cell (2.2.12 to 2.2.14). |
 | `<argument> must be finite` | `readReservoirArguments` | An initial-state value is not finite; only a host that sets values directly can cause it. |
-| `diffusivity must be nonnegative and maximum time step must exceed the minimum` | `readReservoirArguments` | `horizontal_diffusivity_m2_s` < 0, or `maximum_time_step_s` < 0.001 s. |
+| `diffusivity must be nonnegative and maximum time step must not be less than the minimum` | `readReservoirArguments` | `horizontal_diffusivity_m2_s` < 0, or `maximum_time_step_s` < 0.001 s. |
 | `model epoch and horizon must be finite Julian days` | `configurationProblems` (validation) | The epoch, or the epoch plus the duration, is not finite; JSON input cannot cause it. |
 | `initial temperature must be finite` | `configurationProblems` (validation) | `geometry_values[3]` is not finite; JSON input cannot cause it. |
 | `column count must be at least 1` | `configurationProblems` (validation) | `geometry_counts[0]` < 1 without a mesh. |
@@ -358,7 +358,7 @@ Raised when the payload is read, and printed after
 | `invalid species mass` | `RecordedInflowArgument::load` | A `species_mass_kg` value is negative, or nonzero while `volume_m3` is 0. |
 | `water-associated heat requires water` | `RecordedInflowArgument::load` | `heat_j` is nonzero while `volume_m3` is 0. |
 | `inflow series contains no intervals` | `RecordedInflowArgument::load` | `frames` is empty. |
-| `map::at:  key not found` | `RecordedInflowArgument::load` | An inflow's `placement` is not `uniform`, `surface`, `bed`, `elevation` or `density-matched`. |
+| `unknown inflow placement '<placement>'; use uniform, surface, bed, elevation or density-matched` | `RecordedInflowArgument::load` | An inflow's `placement` is not `uniform`, `surface`, `bed`, `elevation` or `density-matched`. |
 | `[json.exception.out_of_range.403] key '<key>' not found` | `RecordedInflowArgument::load` | A required key (`schema`, `units`, `frames`, `id`, `start_s`, `end_s`, `inflows`, `column`, `volume_m3`, `heat_j`, a species' `units`) is missing. |
 
 ### A.4.2 Series against the configuration (validation)
@@ -383,7 +383,7 @@ Raised when the payload is read, and printed after
 | `Live receiver column must be an integer index` | `applyLiveInflow` (step) | A row's `column` is not an integer. |
 
 A packet with a missing key fails with the JSON library's `key '<key>' not found` message, and an
-unknown `placement` with `map::at:  key not found`; the donor's read failure is passed through.
+unknown `placement` with `unknown inflow placement '<placement>'; use uniform, surface, bed, elevation or density-matched`; the donor's read failure is passed through.
 
 ### A.4.4 Delivery of an interval
 

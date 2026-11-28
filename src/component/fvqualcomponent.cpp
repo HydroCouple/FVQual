@@ -498,7 +498,7 @@ bool FVQualComponent::readReservoirArguments(std::string &message)
     }
     if (!m_settings.at("initial_temperature_c")->supplied) (*m_settings.at("initial_temperature_c"))[0]=m_initialTemperature;
     if (m_options.horizontalDiffusivity<0 || m_options.maxTimeStep<m_options.minTimeStep) {
-        message="diffusivity must be nonnegative and maximum time step must exceed the minimum"; return false;
+        message="diffusivity must be nonnegative and maximum time step must not be less than the minimum"; return false;
     }
     return true;
 }
@@ -672,7 +672,7 @@ void FVQualComponent::createOutputs()
         if (concentrationScale>0) {
             q=quantity(d.id,d.units,-3,1,0,HydroCouple::ValueKind::Intensive,concentrationScale);
             budget("inventory_"+d.id,mass);budget("accepted_"+d.id,mass);
-        } else if (d.kind==State::SpeciesKind::Age && d.units=="days")
+        } else if (d.kind==State::SpeciesKind::Age && (d.units=="d" || d.units=="days"))
             q=quantity(d.id,"days",0,0,1,HydroCouple::ValueKind::Intensive,86400);
         else {
             // Preserve a deck's label without inventing a dimensional conversion.
@@ -1111,7 +1111,12 @@ bool FVQualComponent::applyLiveInflow(std::string &message)
             Coupling::InflowTransfer flow;
             if (!row.at("column").is_number_integer()) throw std::invalid_argument("Live receiver column must be an integer index");
             flow.column=row.at("column"); flow.volumeM3=row.at("volume_m3"); flow.heatJ=row.at("heat_j");
-            flow.placement=placements.at(row.value("placement",std::string("uniform")));
+            const std::string placement=row.value("placement",std::string("uniform"));
+            const auto chosen=placements.find(placement);
+            if (chosen==placements.end())
+                throw std::invalid_argument("unknown inflow placement '"+placement+
+                    "'; use uniform, surface, bed, elevation or density-matched");
+            flow.placement=chosen->second;
             flow.elevationM=row.value("elevation_m",0.0);
             flow.speciesMassKg=row.value("species_mass_kg",std::map<std::string,double>{});
             frame.inflows.push_back(std::move(flow));

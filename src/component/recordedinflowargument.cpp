@@ -101,7 +101,12 @@ bool RecordedInflowArgument::load(std::string &message) {
                 if (!r.at("column").is_number_integer()) throw std::invalid_argument("Recorded receiver column must be an integer index");
                 transfer.column=r.at("column"); transfer.volumeM3=r.at("volume_m3"); transfer.heatJ=r.at("heat_j");
                 transfer.elevationM=r.value("elevation_m",0.0);
-                transfer.placement=placements.at(r.value("placement",std::string("uniform")));
+                const std::string placement=r.value("placement",std::string("uniform"));
+                const auto chosen=placements.find(placement);
+                if (chosen==placements.end())
+                    throw std::invalid_argument("unknown inflow placement '"+placement+
+                        "'; use uniform, surface, bed, elevation or density-matched");
+                transfer.placement=chosen->second;
                 transfer.speciesMassKg=r.value("species_mass_kg",std::map<std::string,double>{});
                 if (transfer.column<0 || !std::isfinite(transfer.volumeM3) || transfer.volumeM3<0 ||
                     !std::isfinite(transfer.heatJ) || !std::isfinite(transfer.elevationM))
