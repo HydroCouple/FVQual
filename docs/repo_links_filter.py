@@ -4,9 +4,8 @@
 The Markdown files are written for GitHub, where ``[CMakeLists.txt](CMakeLists.txt)`` opens
 the file in the repository. The documentation site hosts only the pages Doxygen builds, so
 this filter rewrites relative links to other repository files and folders into links to them
-on GitHub, on the branch the manual is built from. Images, links to the Markdown pages
-Doxygen builds (``PUBLISHED``), anchors, absolute URLs and targets that are not in the
-repository are left for Doxygen. Lines are rewritten in place, so warning line numbers still
+on GitHub, on the branch the manual is built from. Manual links are translated to their declared Doxygen page IDs so readers land on chapter
+content. Images, anchors, and absolute URLs are left for Doxygen. Lines are rewritten in place, so warning line numbers still
 match.
 
 It follows MeshKit's ``docs/repo_links_filter.py``. Doxygen runs it as
@@ -53,6 +52,12 @@ def rewrite(target: str, folder: str) -> str:
     path, _, anchor = target.partition("#")
     absolute = os.path.normpath(os.path.join(folder, path))
     relative = os.path.relpath(absolute, ROOT).replace(os.sep, "/")
+    if relative.startswith("docs/manuals/") and relative.endswith(".md") and not anchor and os.path.isfile(absolute):
+        with open(absolute, encoding="utf-8") as chapter:
+            heading = chapter.readline()
+        page = re.search(r"(?:@page +|\{#)(fvq_\w+)", heading)
+        if page:
+            return "@ref " + page[1]
     if relative.startswith("..") or not os.path.exists(absolute) or published(relative):
         return target
     kind = "tree" if os.path.isdir(absolute) else "blob"

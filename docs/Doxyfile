@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Run plain doxygen in FVQual/docs. Doxygen resolves paths against its working directory.
 @INCLUDE               = ../Doxyfile
+LAYOUT_FILE            = DoxygenLayout.xml
 OUTPUT_DIRECTORY       = doxygen
 INPUT                  = ../include ../src manuals ../README.md
 USE_MDFILE_AS_MAINPAGE = ../README.md

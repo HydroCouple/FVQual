@@ -18,6 +18,16 @@ layers, using explicit finite-volume kernels written to be portable to GPUs via
 Kokkos. It is designed as a HydroCouple 2.0 model component so it composes with
 OpenSWMM networks, groundwater, and stream-temperature components.
 
+## Manuals
+
+The [FVQual manuals](docs/manuals/manuals.md) cover model setup, worked applications, and the formulations used by the engine.
+
+- [Engine User Manual](docs/manuals/engine/user.md) — prepare a mesh, specify inputs and boundary conditions, run a case, and read the output. The [mesh file formats](docs/manuals/engine/sections/meshtext.md) and [three-face tutorial](docs/manuals/engine/sections/meshcase.md) include complete input files.
+- [Application Manual](docs/manuals/application/application.md) — investigate reservoir operations, reactive transport, SWMM exchange, and seasonal temperature at DeGray.
+- [Technical Reference Manuals](docs/manuals/reference/technical.md) — read [Reservoir Hydrodynamics and Operations](docs/manuals/reference/hydraulics.md) or [Heat and Water Quality](docs/manuals/reference/quality.md). The [verification cases](docs/manuals/reference/verification.md) and [formulation lineage](docs/manuals/reference/lineage.md) connect the methods to tests, observations, and sources.
+
+To build the site locally, run `doxygen` from the repository root or the `docs` directory. From inside `docs`, open `doxygen/html/index.html`. From the repository root, open `docs/doxygen/html/index.html`. The [build script](docs/build-manuals.sh) also works when invoked by its absolute path.
+
 > **Status: pre-alpha.** Complete and verified: the mesh and data model, the
 > explicit barotropic mode with characteristic open boundaries, the 3D
 > hydrostatic internal mode, MUSCL + FCT scalar transport, and reservoir
@@ -40,18 +50,6 @@ OpenSWMM networks, groundwater, and stream-temperature components.
 > GPU execution, hydraulic feedback, coordinated durable restart and full
 > solver derivatives remain unqualified. `CHANGELOG.md` records scientific
 > accuracy and known limitations; a short DeGray run is not field validation.
-
-## Manuals
-
-Read the [engine user manual](docs/readers/FVQual-user-manual.pdf), [application manual](docs/readers/FVQual-application-manual.pdf) or [technical formulations manual](docs/readers/FVQual-technical-manual.pdf). The [combined PDF](docs/readers/FVQual-manuals.pdf) and [single-file HTML](docs/readers/FVQual-manuals.html) also include the implementation status and acceleration roadmap.
-
-To author inputs, start with the [mesh text formats](docs/manuals/engine/sections/meshtext.md), [JSON and NetCDF package layout](docs/manuals/engine/sections/package.md), [complete three-face case](docs/manuals/engine/sections/meshcase.md) and [forcing and reaction file formats](docs/manuals/engine/sections/decks.md).
-
-With Doxygen 1.17.0, Graphviz (`dot`) and Python 3 on your PATH, run `doxygen` from either the FVQual repository root or the `docs` directory. From inside `docs`, open `doxygen/html/index.html`. From the repository root, open `docs/doxygen/html/index.html` and select **FVQual manuals**. This standalone build uses the checked-in sources and figures directly.
-
-To build from another working directory, invoke this checkout’s [build-manuals.sh](docs/build-manuals.sh) by its absolute path. It finds the repository configuration and prints the HTML entry points.
-
-Start with the [FVQual manuals](docs/manuals/manuals.md) for the command-line workflows, numerical methods, verification cases and implementation status.
 
 ## Why
 
