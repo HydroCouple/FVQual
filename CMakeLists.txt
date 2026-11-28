@@ -151,6 +151,10 @@ endif()
 if(FVQual_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    # The manuals' examples run through the fvqual runner as docs.example.* tests.
+    if(FVQual_BUILD_APPS)
+        add_subdirectory(docs/manuals/examples)
+    endif()
 endif()
 
 if(FVQual_BUILD_VERIFICATION)

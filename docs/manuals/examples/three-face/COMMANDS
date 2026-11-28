@@ -1,0 +1,9 @@
+# The three-face case of the input file reference: import, qualify and inspect the mesh, then run.
+import-mesh basin.2dm basin.mesh.json --crs LOCAL --datum synthetic-bed --elevation-kind bed-elevation
+inspect-mesh basin.mesh.json --report geometry.json
+mesh basin.mesh.nc --layers 3 --surface 0
+run case.json
+# The same geometry from SMS 2DM cards, run with only the mesh URI and output paths changed.
+import-mesh basin-sms.2dm basin-sms.mesh.json --crs LOCAL --datum synthetic-bed --elevation-kind bed-elevation
+inspect-mesh basin-sms.mesh.json
+run case-sms.json
