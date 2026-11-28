@@ -252,6 +252,11 @@ public:
      *                          for the ones the rate laws actually reference.
      * \param[in]     position  CellPosition flags per cell. Required only when
      *                          a scoped (Bed or Surface) law exists.
+     * \return False when a required field or flag is missing, or when the
+     *         integrator failed in any cell (a rate that became NaN or
+     *         infinite, or a network too stiff to converge within the step
+     *         limit); \p message then counts the cells and names the first.
+     *         Failed cells keep their pre-step values.
      */
     [[nodiscard]] bool integrate(const State::SpeciesRegistry &registry,
                                  State::StateStore &state, int64_t cellCount, double dt,

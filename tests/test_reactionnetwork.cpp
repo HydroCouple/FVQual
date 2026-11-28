@@ -299,6 +299,52 @@ TEST(ReactionNetwork, ASpeciesWithNoRateLawIsLeftAlone)
         EXPECT_EQ(box.at(inert, cell), 3.0) << "the inert species moved";
 }
 
+// A rate that evaluates to NaN must fail the step: the error test compares
+// false with NaN, and the NaN used to be accepted into the state.
+TEST(ReactionNetwork, ANonFiniteRateFailsTheStepAndLeavesTheStateFinite)
+{
+    Box box;
+    box.build();
+    const int a = box.addSpecies("A", 1.0);
+    box.allocate();
+    box.setUniform(a, 1.0);
+
+    ReactionNetwork network;
+    std::string     message;
+    ASSERT_TRUE(network.addRate("A", "(0 - 1) ^ 0.5", message)) << message;
+    ASSERT_TRUE(network.compile(box.registry, message)) << message;
+
+    EXPECT_FALSE(network.integrate(box.registry, box.state, box.cells(), 60.0, message));
+    EXPECT_NE(message.find("non-finite rate"), std::string::npos) << message;
+    EXPECT_NE(message.find("first: cell 0"), std::string::npos) << message;
+    EXPECT_EQ(network.diagnostics().unconvergedCells, box.cells());
+    for (int64_t cell = 0; cell < box.cells(); ++cell)
+        EXPECT_TRUE(std::isfinite(box.at(a, cell))) << "cell " << cell;
+}
+
+// A network the adaptive integrator cannot carry across the interval left
+// its cells unreacted and reported success; it must fail the step instead.
+TEST(ReactionNetwork, ANetworkTooStiffToConvergeFailsTheStep)
+{
+    Box box;
+    box.build();
+    const int fast = box.addSpecies("Fast", 1.0);
+    const int slow = box.addSpecies("Slow", 1.0);
+    box.allocate();
+    box.setUniform(fast, 1.0);
+    box.setUniform(slow, 1.0);
+
+    ReactionNetwork network;
+    std::string     message;
+    ASSERT_TRUE(network.addRate("Fast", "0 - 1e6 * Fast", message)) << message;
+    ASSERT_TRUE(network.addRate("Slow", "0 - 0.1 * Slow", message)) << message;
+    ASSERT_TRUE(network.compile(box.registry, message)) << message;
+
+    EXPECT_FALSE(network.integrate(box.registry, box.state, box.cells(), 300.0, message));
+    EXPECT_NE(message.find("did not reach the tolerance"), std::string::npos) << message;
+    EXPECT_GT(network.diagnostics().unconvergedCells, 0);
+}
+
 TEST(ReactionNetwork, ARateLawMayDependOnAnotherSpecies)
 {
     // Temperature is a transported species here, so Arrhenius dependence is
@@ -1339,6 +1385,48 @@ TEST(ReactionNetwork, ASpeciesNamedLikeADerivedFieldIsRefused)
 
     EXPECT_FALSE(network.compile(box.registry, message));
     EXPECT_NE(message.find("__LIGHT__"), std::string::npos) << message;
+}
+
+// Names bind without regard to case, so names differing only in case would
+// let the first in the table take every reference: a constant k beside a
+// species K bound k to the species.
+TEST(ReactionNetwork, NamesThatDifferOnlyInCaseAreRefused)
+{
+    {
+        Box box;
+        box.build();
+        box.addSpecies("K", 1.0);
+        box.allocate();
+        ReactionNetwork network;
+        std::string     message;
+        ASSERT_TRUE(network.addConstant("k", 0.5, message)) << message;
+        ASSERT_TRUE(network.addRate("K", "0 - k * K", message)) << message;
+        EXPECT_FALSE(network.compile(box.registry, message));
+        EXPECT_NE(message.find("constant 'k' collides with 'K'"), std::string::npos) << message;
+    }
+    {
+        Box box;
+        box.build();
+        box.addSpecies("Dye", 1.0);
+        box.addSpecies("dye", 1.0);
+        box.allocate();
+        ReactionNetwork network;
+        std::string     message;
+        ASSERT_TRUE(network.addRate("Dye", "0 - 0.1 * Dye", message)) << message;
+        EXPECT_FALSE(network.compile(box.registry, message));
+        EXPECT_NE(message.find("differ only in case"), std::string::npos) << message;
+    }
+    {
+        Box box;
+        box.build();
+        box.addSpecies("__light__", 1.0);
+        box.allocate();
+        ReactionNetwork network;
+        std::string     message;
+        ASSERT_TRUE(network.addRate("__light__", "0 - 0.1 * __light__", message)) << message;
+        EXPECT_FALSE(network.compile(box.registry, message));
+        EXPECT_NE(message.find("reserved derived-field name"), std::string::npos) << message;
+    }
 }
 
 TEST(ReactionNetworkSolver, LightLimitedGrowthUsesEachLayersOwnIrradiance)

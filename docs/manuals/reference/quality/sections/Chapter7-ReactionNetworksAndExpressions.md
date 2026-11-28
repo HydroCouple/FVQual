@@ -106,9 +106,10 @@ to a position in it:
 
 3. **The constants**, in declaration order.
 
-Names are resolved **without regard to case**, and the first match in the table wins. A constant named
-`k` and a species named `K` both register (the collision check compares exact strings), and every
-`k` in a law then binds to the species. Keep names distinct in more than case.
+Names are resolved **without regard to case**. So that no name can shadow another, compiling the
+network refuses two species, a species and a derived-field name, or a constant and any earlier name
+that differ only in case: a constant `k` beside a species `K` fails with
+`constant 'k' collides with 'K' (rate-law names are matched without regard to case)`.
 
 Compilation refuses:
 
@@ -161,9 +162,9 @@ a well-formedness check.
 | Operators | `+`, `-`, `*`, `/`, `^`, parentheses, and `,` between the two arguments of `min` and `max` |
 | Whitespace | ignored |
 
-A `-` at the start, after `(`, after `,` or after another operator is unary minus. **Any other
-character is skipped without an error**: `k*A$` evaluates as `k*A`. A skipped character usually leaves
-an expression that fails the well-formedness check, but not always.
+A `-` at the start, after `(`, after `,` or after another operator is unary minus. Any other
+character makes the expression invalid, as does a number that does not read whole: `k*A$`, `5%`,
+`1..2` and `.` are refused.
 
 ### 7.6.2 Precedence and association
 
@@ -198,46 +199,36 @@ parentheses is accepted and applies to everything after it up to the end of the 
 | `log(x)` | \f$\ln x\f$ | 0 for \f$x \le 0\f$ |
 | `sin`, `cos`, `tan`, `asin`, `acos`, `atan` | standard (radians) | none; `asin`, `acos` outside [−1, 1] give NaN |
 | `min(a, b)`, `max(a, b)` | two arguments | — |
-| `cot`, `sinh`, `cosh`, `tanh`, `coth`, `log10`, `acot` | parsed | **not evaluated: each returns its argument** (Section 7.7) |
+| `cot(x)` | \f$1/\tan x\f$ | 0 where \f$\tan x = 0\f$ |
+| `sinh`, `cosh`, `tanh` | hyperbolic | — |
+| `coth(x)` | \f$1/\tanh x\f$ | 0 where \f$\tanh x = 0\f$ |
+| `log10(x)` | \f$\log_{10} x\f$ | 0 for \f$x \le 0\f$ |
+| `acot(x)` | \f$\arctan(1/x)\f$ | \f$\pi/2\f$ at \f$x = 0\f$ |
 | `a / b` | \f$a/b\f$ | 0 when \f$b = 0\f$ |
 | `a ^ b` | `std::pow(a, b)` | none; a negative base with a non-integer exponent gives NaN |
 
 The zero results for division by zero, a negative square root and a nonpositive logarithm keep a law
 finite at a boundary of its domain, but they also hide a law that has wandered outside it; they are
-not the mathematical values. NaN from `pow`, `asin` or `acos` is accepted by the integrator and
-written to the state (@ref fvq_quality_ref_ch8_integration "Section 8.6").
+not the mathematical values. NaN from `pow`, `asin` or `acos` fails the reaction step
+(@ref fvq_quality_ref_ch8_integration "Section 8.6").
 
 ### 7.6.4 Evaluation
 
 Rate laws are evaluated by `evaluate_fast`: names are bound to table positions once, and each
 evaluation runs the postfix sequence on a fixed operand stack of 32 values on the C stack, with no
-allocation and no string lookup. The stack depth is not checked: an expression that holds more than
-32 operands pending at once — for example 33 terms nested to the right, `a + (b + (c + ...))` — writes
-past it. Left-associated sums such as `a + b + c + ...` need a depth of two whatever their length.
-Numeric deck fields are evaluated once by the checked `evaluate` path.
+allocation and no string lookup. `parse` records each expression's stack depth; a law that holds more
+than 32 operands pending at once — for example 33 terms nested to the right, `a + (b + (c + ...))` —
+is evaluated by the checked `evaluate` path instead, whose stack grows, with the same result.
+Left-associated sums such as `a + b + c + ...` need a depth of two whatever their length. Numeric deck
+fields are evaluated once by `evaluate`.
 
-## 7.7 Functions the runtime evaluator does not implement
+## 7.7 The two evaluators agree
 
-The parser recognizes `cot`, `sinh`, `cosh`, `tanh`, `coth`, `log10` and `acot`, and the checked
-evaluator `evaluate` computes them, but the fast evaluator that integrates rate laws has no case for
-them, so each leaves its argument unchanged: `tanh(2)` evaluates as 2 and `log10(100)` as 100. A deck
-using them parses, compiles and runs without a warning and gives wrong rates. The test of the function
-table (`KineticsExpression.FunctionsMatchTheStandardLibrary`) checks `tanh` through `evaluate`, not
-through `evaluate_fast`, which is why it passes.
-
-A check run in this edition's artifacts gave five species zero initial value and constant rates of
-\f$f(x)/1000\f$ per second for 10 s in a one-cell basin, so each should end at \f$0.01 f(x)\f$:
-
-| Rate law | Expected final value | FVQual result |
-| --- | --- | --- |
-| `tanh(2) / 1000` | 0.009640 | 0.020000 |
-| `log10(100) / 1000` | 0.020000 | 1.000000 |
-| `sinh(1) / 1000` | 0.011752 | 0.010000 |
-| `exp(1) / 1000` | 0.027183 | 0.027183 |
-
-Until the evaluator is corrected, write these functions out: \f$\log_{10}x\f$ as `log(x) / 2.302585092994046`,
-\f$\tanh x\f$ as `(exp(x) - exp(0 - x)) / (exp(x) + exp(0 - x))`, \f$\sinh x\f$ and \f$\cosh x\f$ from `exp`,
-\f$\cot x\f$ as `cos(x) / sin(x)`, \f$\mathrm{acot} x\f$ as `atan(1 / x)`.
+The checked evaluator `evaluate` and the fast evaluator `evaluate_fast` implement the same function
+table with the same safeguards (Section 7.6.3): every function, and the zero results at the edges of
+their domains, give the same value on both paths.
+`KineticsExpression.TheFastPathComputesEveryFunctionAsTheCheckedOneDoes` evaluates each function and
+guard on both.
 
 ## 7.8 Conservation and diagnostics
 
@@ -256,18 +247,18 @@ was meant and does not try. Instead `diagnostics()` reports, after each integrat
 the smallest value any reacting species reached (`minimumValue`), the number of cells in which a
 species went negative (`negativeCells`), the number of cells whose integration failed
 (`unconvergedCells`) and the number of cells integrated (`integrations`; every cell, including cells
-with no applicable law). Negative values are not clamped: a clamp would restore plausibility while
-destroying the mass balance. The component does not surface these diagnostics; the ledger's
-`budget_<id>_reaction` term and the residual are the observable evidence in a composition run.
+with no applicable law). A cell whose integration failed fails the step
+(@ref fvq_quality_ref_ch8_integration "Section 8.6"). Negative values are not clamped: a clamp would
+restore plausibility while destroying the mass balance. The component does not surface the minimum
+and the negative count; the ledger's `budget_<id>_reaction` term and the residual are the observable
+evidence in a composition run.
 
 ## 7.9 Assumptions and limitations
 
 - Laws are evaluated with all non-reacting species and the derived fields frozen at their
   post-transport, post-settling values for the whole step.
-- Names bind case-insensitively; ids with `-` or spelled like functions are not usable in expressions.
-- Seven parsed functions are not evaluated (Section 7.7).
-- The operand stack depth is not checked (Section 7.6.4).
-- Unknown characters are skipped silently.
+- Names bind case-insensitively (names differing only in case are refused); ids with `-` or spelled
+  like functions are not usable in expressions.
 - Division by zero, `sqrt` of a negative and `log` of a nonpositive number return 0.
 - Bed exchange pairs conserve only on prismatic columns (Section 7.3).
 
@@ -275,7 +266,8 @@ destroying the mass balance. The component does not surface these diagnostics; t
 
 | Test | What it shows |
 | --- | --- |
-| `KineticsExpression.ArithmeticMatchesTheSameFormulaInCpp`, `KineticsExpression.UnaryMinusBindsTighterThanExponentiation`, `KineticsExpression.FunctionsMatchTheStandardLibrary`, `KineticsExpression.VariablesBindByNameAndEvaluateFromTheArray`, `KineticsExpression.MalformedExpressionsAreRejected` (`tests/test_kinetics_numerics.cpp`) | Precedence and association against the compiler's evaluation, `-3^2 = 9`, the function table through `evaluate`, agreement of `evaluate_fast` with `evaluate` for a bound expression, and refusal of malformed text |
+| `KineticsExpression.ArithmeticMatchesTheSameFormulaInCpp`, `KineticsExpression.UnaryMinusBindsTighterThanExponentiation`, `KineticsExpression.FunctionsMatchTheStandardLibrary`, `KineticsExpression.VariablesBindByNameAndEvaluateFromTheArray`, `KineticsExpression.MalformedExpressionsAreRejected` (`tests/test_kinetics_numerics.cpp`) | Precedence and association against the compiler's evaluation, `-3^2 = 9`, the function table through `evaluate`, agreement of `evaluate_fast` with `evaluate` for a bound expression, and refusal of malformed text, unknown characters and numbers that do not read whole |
+| `KineticsExpression.TheFastPathComputesEveryFunctionAsTheCheckedOneDoes`, `KineticsExpression.ALawDeeperThanTheFastStackStillEvaluates` | Every function and guard on both evaluators (Section 7.7); a 40-term nested law evaluates past the fixed stack |
 | `ReactionNetwork.MalformedConfigurationIsRefused`, `ReactionNetwork.AnUnresolvableNameIsCaughtAtCompileTime`, `ReactionNetwork.ARateLawForAnUnregisteredSpeciesIsRefused`, `ReactionNetwork.ASpeciesNamedLikeADerivedFieldIsRefused`, `ReactionNetwork.OneLawPerScopePerSpecies` (`tests/test_reactionnetwork.cpp`) | The configuration refusals of Sections 7.3–7.4 |
 | `ReactionNetwork.AClosedNetworkConservesTheSumItWasWrittenToConserve`, `ReactionNetwork.AnOpenNetworkIsAllowedToLoseMass`, `ReactionNetwork.AZeroOrderSinkGoesNegativeAndSaysSo` | Conservation follows the laws; a sink driven negative is reported, not clamped |
 | `ReactionNetwork.ABedLawTouchesOnlyTheCellAgainstTheBed`, `ReactionNetwork.ABedLawIsNotEvaluatedAwayFromTheBed`, `ReactionNetwork.ASurfaceLawActsAtTheTopAndABedLawAtTheBottom`, `ReactionNetwork.AOneLayerColumnIsBothSurfaceAndBed`, `ReactionNetwork.WaterColumnAndBedLawsAddInTheBedCell` | Scope placement and summation |
@@ -285,7 +277,6 @@ destroying the mass balance. The component does not surface these diagnostics; t
 | `Hypsography.ScopedWaterReactionUsesActualSurfaceAndBottomContact`, `Hypsography.BenthicInventoryRatesRetainArealUnitsAndActOnlyAtBed` (`tests/test_hypsography.cpp`) | On a tapered column a unit areal flux adds 100 kg through the 100 m² surface of a 160 m³ cell and removes 20 kg through the 20 m² bed of an 80 m³ cell; a store's inventory is its value times the plan area |
 | `ReactionNetwork.InvalidInterfaceFactorsAreRefusedBeforeStateChanges`, `ReactionNetwork.AStoredBenthicInventoryCannotReactAtTheAtmosphere` | Refusals for bad factors and surface-scoped store laws |
 | `ReactionFile.*` (`tests/test_reactionfile.cpp`) | Deck parsing, arithmetic numeric fields, a file and a template producing the same model, and line-numbered refusals |
-| Writer D check `checks/expression-functions` (artifacts of this edition) | The results of Section 7.7 |
 
 The application exercise @ref fvq_application_ch2_reaction_experiment changes the constant of the
 `A → B` law above and follows the effect on both species.

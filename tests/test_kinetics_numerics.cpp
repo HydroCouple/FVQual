@@ -127,6 +127,61 @@ TEST(KineticsExpression, FunctionsMatchTheStandardLibrary)
     }
 }
 
+// Rate laws run on the fast path, so it must compute every function the
+// language has exactly as the checked evaluator does, domain guards included.
+TEST(KineticsExpression, TheFastPathComputesEveryFunctionAsTheCheckedOneDoes)
+{
+    const double x        = 0.7;
+    const double halfPi   = 1.5707963267948966;
+    struct Case
+    {
+        const char *text;
+        double      expected;
+    };
+
+    const Case cases[] = {
+        {"abs(0 - 0.7)", std::abs(-x)},  {"sgn(0 - 0.7)", -1.0},
+        {"sqrt(0.7)", std::sqrt(x)},     {"sqrt(0 - 1)", 0.0},
+        {"log(0.7)", std::log(x)},       {"log(0)", 0.0},
+        {"exp(0.7)", std::exp(x)},       {"sin(0.7)", std::sin(x)},
+        {"cos(0.7)", std::cos(x)},       {"tan(0.7)", std::tan(x)},
+        {"asin(0.7)", std::asin(x)},     {"acos(0.7)", std::acos(x)},
+        {"atan(0.7)", std::atan(x)},     {"step(0 - 0.7)", 0.0},
+        {"min(0.7, 2)", 0.7},            {"max(0.7, 2)", 2.0},
+        {"cot(0.7)", 1.0 / std::tan(x)}, {"cot(0)", 0.0},
+        {"sinh(0.7)", std::sinh(x)},     {"cosh(0.7)", std::cosh(x)},
+        {"tanh(2)", std::tanh(2.0)},     {"coth(0.7)", 1.0 / std::tanh(x)},
+        {"coth(0)", 0.0},                {"log10(100)", 2.0},
+        {"log10(0)", 0.0},               {"acot(0.7)", std::atan(1.0 / x)},
+        {"acot(0)", halfPi},             {"2 / 0", 0.0},
+    };
+
+    for (const Case &c : cases)
+    {
+        const Kinetics::Expression expression = compile(c.text);
+        EXPECT_NEAR(Kinetics::evaluate(expression, nullptr, 0), c.expected, 1.0e-12) << c.text;
+        EXPECT_NEAR(Kinetics::evaluate_fast(expression, nullptr), c.expected, 1.0e-12)
+            << "fast path: " << c.text;
+    }
+}
+
+// The fast path's stack is fixed; a law nested deeper than it holds must
+// still evaluate (on the checked evaluator), not write past the stack.
+TEST(KineticsExpression, ALawDeeperThanTheFastStackStillEvaluates)
+{
+    constexpr int kTerms = 40;
+    std::string   text;
+    for (int term = 1; term < kTerms; ++term)
+        text += "1 + (";
+    text += "1";
+    text += std::string(kTerms - 1, ')');
+
+    const Kinetics::Expression expression = compile(text);
+    ASSERT_GT(Kinetics::compute_max_stack_depth(expression), 32);
+    EXPECT_EQ(Kinetics::evaluate(expression, nullptr, 0), kTerms);
+    EXPECT_EQ(Kinetics::evaluate_fast(expression, nullptr), kTerms);
+}
+
 TEST(KineticsExpression, VariablesBindByNameAndEvaluateFromTheArray)
 {
     // The path a reaction rate actually takes: names resolved once at
@@ -158,7 +213,11 @@ TEST(KineticsExpression, MalformedExpressionsAreRejected)
 {
     // A rate expression is user input. Silently returning zero for a
     // mistyped formula would produce a model that runs and is wrong.
-    for (const char *text : {"2 +", "(2 + 3", "2 + 3)", "", "exp(", "* 3"})
+    // Characters outside the language and numbers that do not read whole are
+    // refused too: dropping them made "5%" read 5 and "2 * 3$" read 6, and
+    // "1..2" read 1.
+    for (const char *text : {"2 +", "(2 + 3", "2 + 3)", "", "exp(", "* 3", "5%", "2 * 3$",
+                             "k #", ".", "1..2", "2;"})
     {
         Kinetics::Expression expression;
 

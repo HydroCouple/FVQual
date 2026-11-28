@@ -127,6 +127,13 @@ static int rkqs(double* x, int n, double htry, double eps, double* hdid,
     for (;;) {
         rkck(xold, n, h, derivs);
 
+        // A NaN compares false with everything, so the error test below would
+        // accept the step and put the NaN into the state. No smaller step
+        // makes a non-finite rate finite: refuse.
+        for (int i = 0; i < n; i++)
+            if (!std::isfinite(ws_.ytemp[i]) || !std::isfinite(ws_.yerr[i]))
+                return ODE_NONFINITE;
+
         errmax = 0.0;
         for (int i = 0; i < n; i++) {
             err = std::fabs(ws_.yerr[i] / ws_.yscal[i]);
@@ -179,7 +186,7 @@ int integrate(double* ystart, int n, double x1, double x2,
         if ((x+h-x2)*(x+h-x1) > 0.0) h = x2 - x;
 
         int errcode = rkqs(&x, n, h, eps, &hdid, &hnext, derivs);
-        if (errcode) break;
+        if (errcode) return errcode;
 
         if ((x-x2)*(x2-x1) >= 0.0) {
             for (int i = 0; i < n; i++) ystart[i] = ws_.y[i];

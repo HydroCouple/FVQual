@@ -58,6 +58,7 @@ constexpr int ODE_OK         = 0;  ///< Success
 constexpr int ODE_TOO_MANY   = 1;  ///< n > allocated max
 constexpr int ODE_UNDERFLOW  = 2;  ///< Step size underflowed
 constexpr int ODE_MAX_STEPS  = 3;  ///< Exceeded MAXSTP
+constexpr int ODE_NONFINITE  = 4;  ///< A derivative produced a NaN or infinity
 
 // ============================================================================
 // Derivative callback

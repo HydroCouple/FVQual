@@ -17,9 +17,11 @@
 
 #include "fvqual/kinetics/expression.h"
 #include <cmath>
+#include <cstdlib>
 #include <stack>
 #include <cctype>
 #include <algorithm>
+#include <limits>
 #include <unordered_map>
 
 namespace FVQual::Kinetics {
@@ -70,20 +72,26 @@ static const std::unordered_map<std::string, TokenType> func_map = {
     {"acot",  TokenType::FUNC_ACOT},
 };
 
-static std::vector<Token> tokenize(const std::string& s) {
-    std::vector<Token> tokens;
+// Returns false for a character outside the language or a number that does
+// not read whole; skipping either would turn "5%" into 5 or "1..2" into 1.
+static bool tokenize(const std::string& s, std::vector<Token>& tokens) {
+    tokens.clear();
     size_t i = 0;
     while (i < s.size()) {
         char c = s[i];
-        if (std::isspace(c)) { ++i; continue; }
+        if (std::isspace(static_cast<unsigned char>(c))) { ++i; continue; }
 
-        if (std::isdigit(c) || c == '.') {
+        if (std::isdigit(static_cast<unsigned char>(c)) || c == '.') {
             size_t start = i;
-            while (i < s.size() && (std::isdigit(s[i]) || s[i] == '.' || s[i] == 'e' || s[i] == 'E' ||
+            while (i < s.size() && (std::isdigit(static_cast<unsigned char>(s[i])) || s[i] == '.' ||
+                   s[i] == 'e' || s[i] == 'E' ||
                    ((s[i] == '+' || s[i] == '-') && i > 0 && (s[i-1] == 'e' || s[i-1] == 'E'))))
                 ++i;
+            const std::string number = s.substr(start, i - start);
+            char *end = nullptr;
             Token t; t.type = TokenType::NUMBER;
-            t.value = std::stod(s.substr(start, i - start));
+            t.value = std::strtod(number.c_str(), &end);
+            if (end != number.c_str() + number.size()) return false;
             tokens.push_back(t);
         }
         else if (std::isalpha(c) || c == '_') {
@@ -122,13 +130,13 @@ static std::vector<Token> tokenize(const std::string& s) {
                 case '(': t.type = TokenType::LPAREN; break;
                 case ')': t.type = TokenType::RPAREN; break;
                 case ',': t.type = TokenType::COMMA; break;
-                default: ++i; continue;
+                default: return false;
             }
             tokens.push_back(t);
             ++i;
         }
     }
-    return tokens;
+    return true;
 }
 
 // ============================================================================
@@ -186,8 +194,10 @@ static bool isWellFormed(const Expression& expr) {
 int parse(const std::string& expr_str, Expression& result) {
     result.postfix.clear();
     result.valid = false;
+    result.max_stack_depth = 0;
 
-    auto tokens = tokenize(expr_str);
+    std::vector<Token> tokens;
+    if (!tokenize(expr_str, tokens)) return -1;
     std::stack<Token> ops;
 
     for (const auto& tok : tokens) {
@@ -237,6 +247,7 @@ int parse(const std::string& expr_str, Expression& result) {
     }
 
     result.valid = true;
+    result.max_stack_depth = compute_max_stack_depth(result);
     return 0;
 }
 
@@ -400,6 +411,10 @@ double evaluate_fast(const Expression& expr, const double* vars) noexcept {
     if (!expr.valid || expr.postfix.empty()) return 0.0;
 
     constexpr int MAX_STACK = 32;
+    // A law nested deeper than the fixed stack takes the checked evaluator,
+    // whose stack grows; the fast one would write past its array.
+    if (expr.max_stack_depth > MAX_STACK)
+        return evaluate(expr, vars, std::numeric_limits<int>::max());
     double stk[MAX_STACK];
     int sp = 0; // stack pointer (points to next free slot)
 
@@ -440,6 +455,25 @@ double evaluate_fast(const Expression& expr, const double* vars) noexcept {
                 stk[sp-1] = (stk[sp-1]>=0.0) ? 1.0 : 0.0; break;
             case TokenType::FUNC_MIN: { double b=stk[--sp]; stk[sp-1]=std::min(stk[sp-1],b); break; }
             case TokenType::FUNC_MAX: { double b=stk[--sp]; stk[sp-1]=std::max(stk[sp-1],b); break; }
+            // As evaluate(): without these the argument was returned unchanged.
+            case TokenType::FUNC_COT: {
+                const double t = std::tan(stk[sp-1]);
+                stk[sp-1] = (t != 0.0) ? 1.0/t : 0.0; break;
+            }
+            case TokenType::FUNC_SINH: stk[sp-1] = std::sinh(stk[sp-1]); break;
+            case TokenType::FUNC_COSH: stk[sp-1] = std::cosh(stk[sp-1]); break;
+            case TokenType::FUNC_TANH: stk[sp-1] = std::tanh(stk[sp-1]); break;
+            case TokenType::FUNC_COTH: {
+                const double t = std::tanh(stk[sp-1]);
+                stk[sp-1] = (t != 0.0) ? 1.0/t : 0.0; break;
+            }
+            case TokenType::FUNC_LOG10:
+                stk[sp-1] = (stk[sp-1]>0.0) ? std::log10(stk[sp-1]) : 0.0; break;
+            case TokenType::FUNC_ACOT: {
+                constexpr double HALF_PI = 1.5707963267948966;
+                const double a = stk[sp-1];
+                stk[sp-1] = (a != 0.0) ? std::atan(1.0/a) : (a >= 0.0 ? HALF_PI : -HALF_PI); break;
+            }
             default: break;
         }
     }

@@ -7,6 +7,7 @@
 #include "fvqual/parallel.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 
@@ -114,8 +115,33 @@ bool ReactionNetwork::compile(const State::SpeciesRegistry &registry,
     m_variableNames.reserve(static_cast<size_t>(species) + DerivedCount +
                             m_constantNames.size());
 
+    // Rate laws bind names without regard to case (bind_variables), so two
+    // names that differ only in case would make one of them unreachable: the
+    // first in the table would take every reference.
+    const auto sameIgnoringCase = [](const std::string &a, const std::string &b) {
+        return a.size() == b.size() &&
+               std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+                   return std::tolower(static_cast<unsigned char>(x)) ==
+                          std::tolower(static_cast<unsigned char>(y));
+               });
+    };
+    const auto clash = [&](const std::string &name) {
+        return std::find_if(m_variableNames.begin(), m_variableNames.end(),
+                            [&](const std::string &other) { return sameIgnoringCase(other, name); });
+    };
+    const std::string caseNote = " (rate-law names are matched without regard to case)";
+
     for (int s = 0; s < species; ++s)
-        m_variableNames.push_back(registry.definition(s).id);
+    {
+        const std::string &id = registry.definition(s).id;
+        const auto         other = clash(id);
+        if (other != m_variableNames.end())
+        {
+            message = "species '" + *other + "' and '" + id + "' differ only in case" + caseNote;
+            return false;
+        }
+        m_variableNames.push_back(id);
+    }
 
     // Then the engine-computed fields, always present in the table whether or
     // not they are used — their positions have to be fixed for the integration
@@ -124,11 +150,10 @@ bool ReactionNetwork::compile(const State::SpeciesRegistry &registry,
 
     for (const char *name : derivedNames)
     {
-        if (std::find(m_variableNames.begin(), m_variableNames.end(), name) !=
-            m_variableNames.end())
+        const auto other = clash(name);
+        if (other != m_variableNames.end())
         {
-            message = std::string("species '") + name +
-                      "' collides with a reserved derived-field name";
+            message = "species '" + *other + "' collides with a reserved derived-field name";
             return false;
         }
 
@@ -137,10 +162,12 @@ bool ReactionNetwork::compile(const State::SpeciesRegistry &registry,
 
     for (const std::string &name : m_constantNames)
     {
-        if (std::find(m_variableNames.begin(), m_variableNames.end(), name) !=
-            m_variableNames.end())
+        const auto other = clash(name);
+        if (other != m_variableNames.end())
         {
-            message = "constant '" + name + "' collides with a species of the same name";
+            message = *other == name
+                          ? "constant '" + name + "' collides with a species of the same name"
+                          : "constant '" + name + "' collides with '" + *other + "'" + caseNote;
             return false;
         }
 
@@ -393,10 +420,14 @@ bool ReactionNetwork::integrate(const State::SpeciesRegistry &registry,
     double  minimum    = std::numeric_limits<double>::max();
     int64_t negatives  = 0;
     int64_t unconverged = 0;
+    int64_t nonfinite   = 0;
+    int64_t firstFailed = std::numeric_limits<int64_t>::max();
 
     FVQual_PARALLEL_FOR_CLAUSES(reduction(min : minimum)
                                 reduction(+ : negatives)
-                                reduction(+ : unconverged))
+                                reduction(+ : unconverged)
+                                reduction(+ : nonfinite)
+                                reduction(min : firstFailed))
     for (int64_t cell = 0; cell < cellCount; ++cell)
     {
         const size_t slot = static_cast<size_t>(threadIndex());
@@ -484,8 +515,15 @@ bool ReactionNetwork::integrate(const State::SpeciesRegistry &registry,
         const int status =
             Kinetics::integrate(y, reacting, 0.0, dt, kTolerance, dt, derivatives);
 
+        // A failed cell keeps its pre-step values; that is not a reacted state,
+        // so the step fails below once every cell has been tried.
         if (status != ODE_OK)
+        {
             ++unconverged;
+            if (status == ODE_NONFINITE)
+                ++nonfinite;
+            firstFailed = std::min(firstFailed, cell);
+        }
 
         bool wentNegative = false;
 
@@ -507,6 +545,21 @@ bool ReactionNetwork::integrate(const State::SpeciesRegistry &registry,
     m_diagnostics.negativeCells    = negatives;
     m_diagnostics.unconvergedCells = unconverged;
     m_diagnostics.integrations     = cellCount;
+
+    if (unconverged > 0)
+    {
+        message = "reaction integration failed in " + std::to_string(unconverged) + " of " +
+                  std::to_string(cellCount) + " cells (first: cell " +
+                  std::to_string(firstFailed) + "): " +
+                  (nonfinite > 0
+                       ? std::to_string(nonfinite) +
+                             " produced a non-finite rate (NaN or infinity); check the rate "
+                             "laws for operations undefined at the state reached"
+                       : std::string("the adaptive integrator did not reach the tolerance "
+                                     "within its step limit; the network may be too stiff "
+                                     "for the time step"));
+        return false;
+    }
 
     message.clear();
     return true;

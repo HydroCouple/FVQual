@@ -3187,17 +3187,15 @@ Other guards: division by zero gives 0; `^` is `pow`, so a negative base with a 
 gives NaN.
 
 Remarks:
-- **Rate laws evaluate a subset of the functions.** Numeric fields are evaluated by the complete
-  evaluator. Rate laws are evaluated at run time by a fast evaluator that implements `abs`, `sgn`,
-  `step`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `min` and `max`, and
-  leaves the argument of `cot`, `sinh`, `cosh`, `tanh`, `coth`, `log10` and `acot` unchanged. In a
-  rate law `tanh(2)` evaluates to 2 and `log10(100)` to 100. Avoid those seven functions in
-  `[RATES]` (write `log(x)/log(10)` for `log10(x)`).
-- **Stack depth.** The fast evaluator holds at most 32 intermediate values. A rate law that needs
-  more — for example 33 nested `1+( … )` terms — aborts the program (exit status 134) without a
-  message. Ordinary rate laws are far below the limit.
-- A malformed expression (`2 +`, `* 3`, empty, unbalanced parentheses) is refused when the deck is
-  read (numeric fields) or when the rate is added (rate laws).
+- Numeric fields and rate laws evaluate every function in the table the same way. Rate laws run on a
+  fast evaluator with a fixed stack of 32 intermediate values; a law nested deeper (for example 33
+  nested `1+( … )` terms) is evaluated by the general evaluator instead, with the same result.
+- A malformed expression (`2 +`, `* 3`, empty, unbalanced parentheses, a character outside the
+  language such as `%` or `$`, or a number that does not read whole such as `1..2`) is refused when
+  the deck is read (numeric fields) or when the rate is added (rate laws).
+- A rate law that becomes NaN or infinite in a cell (for example a negative base with a fractional
+  exponent), or a network too stiff to integrate within the step limit, fails the step:
+  `reaction integration failed in <n> of <m> cells (first: cell <c>): …`.
 
 Messages:
 `rate law for '<id>' is not a valid expression: <text>`; `'<text>' is not a number or arithmetic expression`.
@@ -3217,6 +3215,8 @@ A variable in a rate law must be one of these, matched without regard to case:
 Remarks:
 - An unresolved name stops the run when the network is compiled, naming the law
   (@ref fvq_engine_ch2_deck_examples, `deck-unbound`).
+- Names that differ only in case (a constant `k` and a species `K`, or species `Dye` and `dye`) are
+  refused when the network is compiled, since either would bind every reference to the other.
 - **`__LIGHT__` is zero in a composition run.** The kinetic light field is marched from an
   incident irradiance that only the C++ API sets, through the solver's `lightOptions()` accessor
   ([include/fvqual/hydro/internalmode.h](../../../../include/fvqual/hydro/internalmode.h)); the

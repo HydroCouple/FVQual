@@ -90,6 +90,7 @@ struct Token {
 struct Expression {
     std::vector<Token> postfix;  ///< Postfix (RPN) token sequence
     bool valid = false;
+    int max_stack_depth = 0;     ///< Deepest evaluation stack (set by parse()).
 };
 
 // ============================================================================
@@ -101,7 +102,9 @@ struct Expression {
  *
  * @param expr_str  Infix expression (e.g., "x * exp(-k * t)").
  * @param result    [out] Compiled postfix expression.
- * @returns 0 on success, -1 on parse error.
+ * @returns 0 on success, -1 on parse error: unbalanced parentheses, a
+ *          sequence that does not reduce to one value, a character outside
+ *          the language, or a number that does not read whole ("1..2", ".").
  */
 FVQual_EXPORT int parse(const std::string& expr_str, Expression& result);
 
@@ -160,7 +163,10 @@ FVQual_EXPORT double evaluate(const Expression& expr, const double* vars, int n_
  *
  * @details Uses a fixed-size stack array on the C stack (no heap allocation)
  *          and reads variables via vars[tok.var_idx] (no string comparison).
- *          Variables must be pre-bound via bind_variables().
+ *          Variables must be pre-bound via bind_variables(). Computes every
+ *          function exactly as evaluate() does. An expression whose
+ *          max_stack_depth exceeds the fixed stack (32) is evaluated by
+ *          evaluate() instead.
  *
  * @param expr  Compiled expression with bound variable indices.
  * @param vars  Variable values array. vars[tok.var_idx] is read for each variable.

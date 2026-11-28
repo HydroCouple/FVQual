@@ -246,8 +246,8 @@ positive, and the volumes nonnegative with a positive total.
 - Temperature, salinity and age are never differentiated through the reactive trace.
 - The component differentiates one coupling interval at a time; whole-run gradients need a
   differentiable workflow.
-- Seven parsed expression functions are refused on the tape (and are not evaluated correctly in the
-  native step either; @ref fvq_quality_ref_ch7_reactions "Section 7.7").
+- Seven expression functions (`cot`, `sinh`, `cosh`, `tanh`, `coth`, `log10`, `acot`) are refused on
+  the tape; the native step evaluates them (@ref fvq_quality_ref_ch7_reactions "Section 7.6.3").
 
 ## 10.10 Verification
 

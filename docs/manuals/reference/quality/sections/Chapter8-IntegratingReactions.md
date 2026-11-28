@@ -90,28 +90,26 @@ first trial usually passes and the cell costs one six-stage step. A transient th
 
 ## 8.6 Failure
 
-The integration of a cell fails when it underflows or needs more than 10,000 accepted steps. On
-failure the integrator does **not** write its partial result: every reacting species of that cell
-keeps its pre-reaction (transported and settled) value, the cell is counted in
-`ReactionDiagnostics.unconvergedCells`, and `ReactionNetwork::integrate` still returns success. The
-step continues, nothing is printed, and the composition component does not surface the count. The
-reaction ledger simply records no change for that cell.
+The integration of a cell fails when its step underflows, when it needs more than 10,000 accepted
+steps, or when a stage produces a NaN or an infinity. On failure the integrator does **not** write its
+partial result: every reacting species of that cell keeps its pre-reaction (transported and settled)
+value and the cell is counted in `ReactionDiagnostics.unconvergedCells`. Once every cell has been
+tried, `ReactionNetwork::integrate` returns false if any failed, and the step fails with
+`reaction integration failed in <n> of <m> cells (first: cell <c>): …` (in a composition,
+`advancing the solver: …`). The message says whether a rate was non-finite or the integrator did not
+reach the tolerance.
 
 The explicit method limits how stiff a network can be. For a decay rate \f$k\f$ the stable step is of
 order \f$1/k\f$, so a cell needs roughly \f$k\,\Delta t\f$ steps divided by a small constant; with the
-10,000-step limit, rates with \f$k\,\Delta t\f$ beyond a few times 10⁴ fail. A check run in this
-edition's artifacts integrated, in one cell over one 1 s step, a species decaying at
-\f$k = 10^{6}\f$ 1/s and a second at \f$k = 0.1\f$ 1/s. Both ended at their initial value of 1 —
-including the mild species, whose correct value is \f$e^{-0.1} = 0.905\f$ — because the stiff species made
-the cell's joint integration fail. Fast equilibria (acid–base, sorption) written as forward and
+10,000-step limit, rates with \f$k\,\Delta t\f$ beyond a few times 10⁴ fail. A species decaying at
+\f$k = 10^{6}\f$ 1/s beside a second at \f$k = 0.1\f$ 1/s fails the step over a 300 s interval: the
+stiff species exhausts the step limit, and because the cell's species are integrated jointly, the mild
+one cannot be reacted either. Fast equilibria (acid–base, sorption) written as forward and
 backward rates are the usual source of such stiffness; write them as algebraic partitions in the laws
 instead, or keep their rates within the limit.
 
-A law that produces NaN (Section 7.6.3) does not fail. The error maximum is taken with `err > errmax`,
-which is false for NaN, so a NaN error leaves \f$E\f$ at its previous value, the step is accepted, and
-the NaN is written to the state, where transport carries it to the neighboring cells. A check run in
-this edition's artifacts with the rate `(0 - 1) ^ 0.5` ended with the species, its inventory and its
-ledger terms all `nan` and the run's exit status 0. Guard the base of a fractional power, for example
+A law that produces NaN (Section 7.6.3), such as `(0 - 1) ^ 0.5`, fails the step at the first stage
+that computes it, before any of it reaches the state. Guard the base of a fractional power, for example
 `max(x, 0) ^ 0.5`, and the arguments of `asin` and `acos`.
 
 ## 8.7 Positivity
@@ -134,8 +132,7 @@ diagnostics); the ODE workspace is thread-local.
 ## 8.9 Assumptions and limitations
 
 - Lie splitting, first order in \f$\Delta t\f$; no Strang symmetrization.
-- Explicit integration with a fixed tolerance of 10⁻⁸; very stiff networks fail (Section 8.6).
-- Failed cells are left unreacted without a warning, and a NaN rate is accepted and propagates.
+- Explicit integration with a fixed tolerance of 10⁻⁸; very stiff networks fail the step (Section 8.6).
 - No positivity preservation.
 - Forcing and non-reacting species are frozen through the reaction step.
 
@@ -151,7 +148,7 @@ diagnostics); the ODE workspace is thread-local.
 | `ReactionNetworkSolver.DecayThroughTheFullSolverMatchesItsClosedForm` | In a basin at rest, decay through the split step matches \f$e^{-kt}\f$ to 10⁻⁶ and the reaction phase is actually reached |
 | `ReactionNetworkSolver.LinearDecayInAStirredBasinFollowsTheBulkLaw` | Under a gravity current the total mass of a linearly decaying dye follows \f$M_0 e^{-kt}\f$ to 10⁻⁵ relative, so the split neither drops nor double-counts a step |
 | `ReactionNetwork.AZeroOrderSinkGoesNegativeAndSaysSo` | A sink driven negative is reported in the diagnostics |
-| Writer D checks `checks/stiff-reaction` and `checks/nan-rate` (artifacts of this edition) | The silent failure and the NaN propagation of Section 8.6 |
+| `ReactionNetwork.ANetworkTooStiffToConvergeFailsTheStep`, `ReactionNetwork.ANonFiniteRateFailsTheStepAndLeavesTheStateFinite` | The failures of Section 8.6: a \f$k = 10^6\f$ network fails the step; a NaN rate fails it and leaves the state finite |
 
 ## 8.11 Source map
 
