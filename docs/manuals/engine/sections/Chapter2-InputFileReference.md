@@ -1332,8 +1332,8 @@ Parameters:
 
 Remarks:
 - Every card other than `MESH2D`, `ND`, `E3T` and `E4Q` (for example `NS`, `E2L`, `MAT`,
-  `NUM_MATERIALS_PER_ELEM`) is refused with `unrecognized mesh grammar/card '<card>'`. Export
-  geometry only.
+  `NUM_MATERIALS_PER_ELEM`) is refused with
+  `unsupported SMS card '<card>'; export geometry plus explicit metadata`. Export geometry only.
 - Node IDs are read as integers, so the ID `010` is stored as `"10"`. Element IDs are stored as the
   token text.
 - Faces are ordered triangles first, then quads, each in card order, as in SWMM-2D. The package
@@ -1352,7 +1352,8 @@ between source nodes 10 and 20 is the package pair `[0, 1]`, and the package `fa
 Messages:
 `node needs x y z`; `duplicate node id`; `cell needs vertex IDs and SWMM roughness` (too few node
 IDs); `cell references unknown node id`; `mixed SMS and SWMM grammars`;
-`unrecognized mesh grammar/card '<card>'`.
+`unsupported SMS card '<card>'; export geometry plus explicit metadata` (another card in an SMS
+file); `unrecognized mesh grammar/card '<card>'` (a card before the grammar is known).
 
 ### 2.3.2 Command: `fvqual import-mesh` {#fvq_engine_ch2_import_mesh}
 

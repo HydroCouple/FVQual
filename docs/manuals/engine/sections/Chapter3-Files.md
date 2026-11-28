@@ -155,7 +155,7 @@ composition; a composition cannot load them from a separate file (@ref fvq_forci
 | `<name>.mesh.json`, `<name>.mesh.nc` | `fvqual import-mesh` | Mesh package | @ref fvq_meshpackage |
 | Qualification report (`--report`) | `fvqual inspect-mesh` | JSON, `fvqual-mesh-qualification` 1.0 | @ref fvq_engine_ch2_inspect_mesh |
 | Results CSV (writer `path`) | `fvqual run` | Long format, 3.4.1 | 3.4.1 |
-| `geometry_<uuid>_<n>.json` | `fvqual run`, beside the manifest | `hc.recorded-mesh/1.0`, 3.4.2 | 3.4.2 |
+| `geometry_<manifest>_<n>.json` | `fvqual run`, beside the manifest | `hc.recorded-mesh/1.0`, 3.4.2 | 3.4.2 |
 | Run manifest (`run.manifest`, default `run.json`) | `fvqual run` | JSON, 3.4.3 | @ref fvq_engine_ch4_manifest |
 | Layered UGRID NetCDF | `LayeredUgridWriter` (library) | CF-1.11 / UGRID-1.0 with layers, 3.4.4 | 3.4.4 |
 | `degray_*.csv`, `driver.json` | `fvqual-degray` | CSV and JSON, 3.4.5 | 3.4.5 |
@@ -209,12 +209,13 @@ print(end, [profile[k] for k in range(3)])
 For face *f* use indices `f * layer_count` to `f * layer_count + layer_count − 1`. A value at a fixed
 depth needs the interface elevations of the same record, because sigma layers move with the surface.
 
-### 3.4.2 Recorded geometry (`geometry_<uuid>_<n>.json`) {#fvq_engine_ch3_geometry}
+### 3.4.2 Recorded geometry (`geometry_<manifest>_<n>.json`) {#fvq_engine_ch3_geometry}
 
-`fvqual run` writes one geometry file per mesh, next to the manifest, named with a random UUID and a
-counter, and refers to it from every spatial result. It lets a reader draw and georeference results
-without the original mesh. Each run writes a new file under a new name; files from earlier runs stay
-in the folder, and only the one the current manifest names belongs to the current results.
+`fvqual run` writes one geometry file per mesh, next to the manifest, named after the manifest's file
+name without its extension and a counter (`geometry_run_0.json` beside `run.json`), and refers to it
+from every spatial result. It lets a reader draw and georeference results without the original mesh.
+Running again with the same manifest overwrites the file; another manifest in the folder keeps its
+own.
 
 | Key | Contents |
 |---|---|
