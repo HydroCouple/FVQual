@@ -43,6 +43,8 @@ OpenSWMM networks, groundwater, and stream-temperature components.
 
 ## Manuals
 
+With Doxygen 1.17.0, Graphviz (`dot`) and Python 3 on your PATH, run `doxygen` from the FVQual repository root. Open `docs/doxygen/html/index.html` and select **FVQual manuals**. This standalone build uses the checked-in sources and figures directly.
+
 Start with the [FVQual manuals](docs/manuals/manuals.md) for the command-line workflows, numerical methods, verification cases and implementation status.
 
 ## Why

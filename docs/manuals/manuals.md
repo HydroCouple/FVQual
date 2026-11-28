@@ -10,11 +10,19 @@ The worked cases use the small synthetic basins shipped with the engine. All com
 
 ## Build these manuals locally
 
-Configure a build with the prerequisites in @ref fvq_start and Doxygen 1.17.0 plus Graphviz. The same target generates the manuals, figures and linked API reference.
+From the FVQual checkout containing `Doxyfile` and `docs/manuals/`, run the following command with Doxygen 1.17.0, Graphviz (`dot`) and Python 3 on your PATH:
+
+~~~sh
+doxygen
+~~~
+
+Open `docs/doxygen/html/index.html` and choose **FVQual manuals**. On macOS, `open docs/doxygen/html/index.html` opens it in the default browser. This build reads the engine sources and the five checked-in figures directly. Figure regeneration is described in @ref fvq_verification.
+
+If you already have a configured FVQual engine build with its SDK dependencies, you can also enable the CMake documentation target:
 
 ~~~sh
 cmake -S . -B build -DFVQual_BUILD_DOCS=ON
 cmake --build build --target docs
 ~~~
 
-Open `build/docs/doxygen/html/index.html` and choose **FVQual manuals**. Figure regeneration is described in @ref fvq_verification.
+The CMake target writes `build/docs/doxygen/html/index.html` and logs warnings to `build/docs/doxygen_warnings.log`. CMake uses `docs/Doxyfile.in` to set the version and build output paths.
