@@ -41,6 +41,7 @@
 #include "fvqual/state/statestore.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -49,6 +50,7 @@
 #include <iomanip>
 #include <stdexcept>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -102,17 +104,54 @@ int64_t deepestDamColumn(const FVQual::Mesh::LayeredMesh &layered, int lanes)
     return best;
 }
 
-int lateralCells()
+/*!
+ * \brief Reads an integer environment setting of at least \p minimum.
+ *
+ * Leaves \p value alone when \p name is unset. A set value that is not such
+ * an integer is reported, not replaced by the default: a mistyped setting that
+ * silently runs the default looks exactly like a run of the setting.
+ *
+ * \return False, with the reason on standard error, for an invalid value.
+ */
+bool environmentInteger(const char *name, int minimum, int &value)
 {
-    if (const char *value = std::getenv("FVQUAL_LANES"))
+    const char *text = std::getenv(name);
+    if (!text)
+        return true;
+    char *end = nullptr;
+    errno = 0;
+    const long parsed = std::strtol(text, &end, 10);
+    if (*text == '\0' || *end != '\0' || errno == ERANGE || parsed < minimum ||
+        parsed > std::numeric_limits<int>::max())
     {
-        const int lanes = std::atoi(value);
-
-        if (lanes >= 1)
-            return lanes;
+        std::cerr << name << " must be an integer of at least " << minimum << ", got '" << text
+                  << "'\n";
+        return false;
     }
+    value = static_cast<int>(parsed);
+    return true;
+}
 
-    return 1;
+/*!
+ * \brief Reads \p text as a finite number, all of it ("12x" is refused).
+ * \return False when it is not one; \p value is then unchanged.
+ */
+bool readNumber(const char *text, double &value)
+{
+    char *end = nullptr;
+    errno = 0;
+    const double parsed = std::strtod(text, &end);
+    if (*text == '\0' || *end != '\0' || errno == ERANGE || !std::isfinite(parsed))
+        return false;
+    value = parsed;
+    return true;
+}
+
+//! Lateral-lane ceiling, overridable through `FVQUAL_LANES` (at least 1).
+bool lateralCells(int &lanes)
+{
+    lanes = 1;
+    return environmentInteger("FVQUAL_LANES", 1, lanes);
 }
 
 /*!
@@ -123,17 +162,10 @@ int lateralCells()
  * or the forcing, and no amount of resolution will help. That distinction is
  * worth an environment variable.
  */
-int layerCount()
+bool layerCount(int &layers)
 {
-    if (const char *value = std::getenv("FVQUAL_LAYERS"))
-    {
-        const int layers = std::atoi(value);
-
-        if (layers >= 4)
-            return layers;
-    }
-
-    return kDefaultLayers;
+    layers = kDefaultLayers;
+    return environmentInteger("FVQUAL_LAYERS", 4, layers);
 }
 
 //! For the wind-direction convention change; see the conversion at its use.
@@ -165,9 +197,7 @@ double profileAt(const std::vector<double> &values, const FVQual::IO::W2Bathymet
             wet = wet || bath.width(k, i) > 0.0;
 
         if (wet)
-            centres.push_back(bottom + 0.5 * (k + 1 < bath.layerCount()
-                                                  ? bath.layerBottom(k) - bath.layerBottom(k + 1)
-                                                  : 2.0));
+            centres.push_back(bottom + 0.5 * bath.layerHeight()[static_cast<size_t>(k)]);
     }
 
     if (centres.size() != values.size())
@@ -209,9 +239,16 @@ double profileAt(const std::vector<double> &values, const FVQual::IO::W2Bathymet
 
 int main(int argc, char **argv)
 {
-    const std::string inputs =
-        argc > 1 ? argv[1]
-                 : "/sessions/festive-sharp-feynman/mnt/v5/Examples/DeGray/InputFiles";
+    // The W2 DeGray example is third-party data and has no fixed location.
+    const char *inputDirectory = argc > 1 ? argv[1] : std::getenv("FVQUAL_DEGRAY_DIR");
+    if (!inputDirectory || *inputDirectory == '\0')
+    {
+        std::cerr << "usage: fvqual-degray <W2 DeGray InputFiles directory> [output directory] "
+                     "[end day] [kepsilon] [nohyps|nomix|scalar_nomix|viscosity_nomix]\n"
+                     "       (or set FVQUAL_DEGRAY_DIR to the InputFiles directory)\n";
+        return 1;
+    }
+    const std::string inputs = inputDirectory;
 
     const std::string outputs = argc > 2 ? argv[2] : ".";
 
@@ -219,12 +256,12 @@ int main(int argc, char **argv)
     // a diagnostic question about spring stratification should not have to wait
     // for December, and a bounded window is also the only way to run this where
     // a wall clock is enforced.
-    const double endDay = argc > 3 ? std::atof(argv[3]) : kEndDay;
-    if (!std::isfinite(endDay) || endDay <= kStartDay || endDay > kEndDay) {
-        std::cerr << "end day must be in (64.5, 358.7]\n";
+    double endDay = kEndDay;
+    if ((argc > 3 && !readNumber(argv[3], endDay)) || endDay <= kStartDay || endDay > kEndDay) {
+        std::cerr << "end day must be a number in (64.5, 358.7]"
+                  << (argc > 3 ? std::string(", got '") + argv[3] + "'" : std::string()) << '\n';
         return 1;
     }
-    std::filesystem::create_directories(outputs);
     double maximumStep = 300.0;
     if (const char *value = std::getenv("FVQUAL_MAX_DT")) {
         char *end = nullptr;
@@ -264,7 +301,10 @@ int main(int argc, char **argv)
         }
         selectiveOutlet = true;
     }
-    const int kLayers = layerCount();
+    int layerSetting = kDefaultLayers;
+    if (!layerCount(layerSetting))
+        return 1;
+    const int kLayers = layerSetting;
 
     std::string message;
 
@@ -289,9 +329,19 @@ int main(int argc, char **argv)
     double minCellWidth = 0.0;
 
     if (const char *value = std::getenv("FVQUAL_MIN_CELL"))
-        minCellWidth = std::atof(value);
+    {
+        if (!readNumber(value, minCellWidth) || minCellWidth < 0.0)
+        {
+            std::cerr << "FVQUAL_MIN_CELL must be a nonnegative number, got '" << value << "'\n";
+            return 1;
+        }
+    }
 
-    const auto plan  = bathymetry.planLateralCells(lateralCells(), minCellWidth);
+    int laneCeiling = 1;
+    if (!lateralCells(laneCeiling))
+        return 1;
+
+    const auto plan  = bathymetry.planLateralCells(laneCeiling, minCellWidth);
     const int  lanes     = plan.lanes.back();  //!< Lanes at the dam.
     const int  headLanes = plan.lanes.front(); //!< Lanes at the head, which may differ.
 
@@ -428,13 +478,17 @@ int main(int argc, char **argv)
     //
     // Optional, because a model without the file is a model with no sheltering.
     FVQual::IO::W2TimeSeries sheltering;
-    bool                     hasSheltering = false;
+    const bool               hasSheltering = std::filesystem::exists(inputs + "/wsc.npt");
+    if (hasSheltering)
     {
-        std::string ignored;
         // The record is as wide as the bathymetry has segments — the file's
         // own header under-declares it, so the count has to come from here.
-        hasSheltering = sheltering.read(inputs + "/wsc.npt",
-                                        bathymetry.segmentCount(), ignored);
+        // A file that is present but unreadable is an error, not "none".
+        if (!sheltering.read(inputs + "/wsc.npt", bathymetry.segmentCount(), message))
+        {
+            std::cerr << "wind sheltering (wsc.npt): " << message << '\n';
+            return 1;
+        }
     }
 
     // Say so out loud. A calibrated input that is silently absent looks exactly
@@ -605,6 +659,18 @@ int main(int argc, char **argv)
     }
 
     // ── Run ───────────────────────────────────────────────────────────────
+
+    // Created only now, after every input has been read and checked, so a run
+    // refused for its inputs leaves nothing behind.
+    {
+        std::error_code created;
+        std::filesystem::create_directories(outputs, created);
+        if (created)
+        {
+            std::cerr << "output directory '" << outputs << "': " << created.message() << '\n';
+            return 1;
+        }
+    }
 
     std::ofstream daily(outputs + "/degray_daily.csv");
 
@@ -1116,6 +1182,24 @@ int main(int argc, char **argv)
         {"closure", closure ? "kepsilon" : "richardson"}, {"hypsography", !nohyps},
         {"barotropic_floor_binding", warnedFloor}, {"forcing_clock", "1980 W2 Julian day; linear, opening-step sample"},
         {"geometry_scope", "laterally averaged W2 cross sections; lateral lanes are inferred, not surveyed"}}).dump(2);
-    return (daily && profiles && field && budgets && final && summary && momentumAudit &&
-            (!options.auditHeatTransport || heatAudit)) ? 0 : 1;
+    // Say which file failed: a bare exit status 1 after a full run hides
+    // whether the disk filled or one stream never opened.
+    bool written = true;
+    const auto check = [&](const std::ofstream &stream, const char *file) {
+        if (!stream)
+        {
+            std::cerr << "writing " << outputs << '/' << file << " failed\n";
+            written = false;
+        }
+    };
+    check(daily, "degray_daily.csv");
+    check(profiles, "degray_profiles.csv");
+    check(field, "degray_field.csv");
+    check(budgets, "degray_budgets.csv");
+    check(final, "degray_final_profile.csv");
+    check(summary, "driver.json");
+    check(momentumAudit, "degray_momentum.csv");
+    if (options.auditHeatTransport)
+        check(heatAudit, "degray_heat_transport.csv");
+    return written ? 0 : 1;
 }

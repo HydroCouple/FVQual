@@ -306,8 +306,9 @@ def stage_storage(daily, bathymetry_path, path):
 
 def main():
     where = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    # The W2 DeGray InputFiles directory (FVQUAL_DEGRAY_DIR).
     bathymetry = (sys.argv[2] if len(sys.argv) > 2 else
-                  "/sessions/festive-sharp-feynman/mnt/v5/Examples/DeGray/InputFiles/bth1.csv")
+                  os.path.join(os.environ.get("FVQUAL_DEGRAY_DIR", ""), "bth1.csv"))
 
     style()
 

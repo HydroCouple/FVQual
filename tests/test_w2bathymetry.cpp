@@ -54,8 +54,8 @@ namespace {
  * \brief Path to DeGray's bathymetry as it ships with CE-QUAL-W2 V5.
  *
  * Set `FVQUAL_DEGRAY_DIR` to the example's `InputFiles` directory to point the
- * real-data gates at a local checkout. The compiled-in default is only a
- * convenience for the machine this was first written on.
+ * real-data gates at a local checkout. There is no compiled-in default: the
+ * dataset is third-party and has no fixed location.
  *
  * These gates skip when the file is absent, which is the right behavior for a
  * suite that must pass without a third-party dataset — and also a trap: a
@@ -68,7 +68,7 @@ namespace {
     if (const char *root = std::getenv("FVQUAL_DEGRAY_DIR"))
         return std::string(root);
 
-    return "/sessions/festive-sharp-feynman/mnt/v5/Examples/DeGray/InputFiles";
+    return {};
 }
 
 //! One file from that directory. Every DeGray path in this file goes through

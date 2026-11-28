@@ -3815,22 +3815,23 @@ Runs the DeGray Lake case of CE-QUAL-W2 (March to December 1980) from its W2 inp
 
 Format:
 ```sh
-fvqual-degray [<input-dir> [<output-dir> [<end-day> [kepsilon [<mode>]]]]]
+fvqual-degray <input-dir> [<output-dir> [<end-day> [kepsilon [<mode>]]]]
 ```
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `<input-dir>` | a path on the author's machine | Directory holding the files below. Always give it. |
-| `<output-dir>` | `.` | Where the CSV outputs are written (created). |
-| `<end-day>` | 358.7 | Last Julian day, in (64.5, 358.7]; the run starts at day 64.5. |
+| `<input-dir>` | `FVQUAL_DEGRAY_DIR` | Directory holding the files below. Without it or the variable the driver prints its usage and exits 1. |
+| `<output-dir>` | `.` | Where the CSV outputs are written; created once the inputs have been read and checked. |
+| `<end-day>` | 358.7 | Last Julian day, a number in (64.5, 358.7]; the run starts at day 64.5. |
 | `kepsilon` | off | Fourth argument: the k–ε turbulence closure instead of Richardson damping. |
 | `<mode>` | none | Fifth argument, a diagnostic switch: `nohyps` (no storage curves), `nomix`, `scalar_nomix`, `viscosity_nomix`, `nowind` (drag 0), `nosources` (no inflow or outflow). |
 
 | Environment variable | Default | Meaning |
 |---|---|---|
-| `FVQUAL_LAYERS` | 30 | Sigma layers (values below 4 are ignored). |
-| `FVQUAL_LANES` | 1 | Maximum lanes per segment. |
-| `FVQUAL_MIN_CELL` | 0 | Minimum lane width (m) for the lane plan. |
+| `FVQUAL_DEGRAY_DIR` | unset | The input directory when no argument gives it. |
+| `FVQUAL_LAYERS` | 30 | Sigma layers, an integer of at least 4. |
+| `FVQUAL_LANES` | 1 | Maximum lanes per segment, an integer of at least 1. |
+| `FVQUAL_MIN_CELL` | 0 | Minimum lane width (m) for the lane plan, a nonnegative number. |
 | `FVQUAL_MAX_DT` | 300 | Maximum internal step (s), finite and positive. |
 | `FVQUAL_OUTLET_ELEVATION` | unset | Draw the release by selective withdrawal (point sink, angle 3.14) at this elevation instead of uniformly. |
 | `FVQUAL_HEAT_AUDIT` | 0 | 1 writes the per-cell heat-transport audit. |
@@ -3843,12 +3844,13 @@ Input files and what the driver maps them to:
 | `bth1.csv` | all rows, `EBOT` = 66.35 m fixed in the driver | Mesh, beds and storage curves (2.8.1). |
 | `vpr.npt` | `TEMP` | Initial temperature at every cell center, interpolated between wetted-layer centers. |
 | `met.npt` | `TAIR`, `TDEW`, `WIND`, `PHI`, `CLOUD` (all required) | Air temperature, dew point, wind speed, wind direction π/2 − `PHI`, cloud fraction `CLOUD`/10; shortwave computed from clear-sky radiation at latitude 34.2° and the cloud fraction. |
-| `wsc.npt` (optional) | one value per segment | Wind-speed multiplier per column (sheltering). |
+| `wsc.npt` (optional) | one value per segment | Wind-speed multiplier per column (sheltering). A file that is present but cannot be read stops the driver. |
 | `qin_br1.npt` | first data column | Branch inflow (m³/s), density-placed, split over the head lanes by area. |
 | `tin_br1.npt` | first data column | Inflow temperature (°C). |
 | `qot_br1.npt` | first data column | Dam release (m³/s), uniform over depth (or selective, above), split over the dam lanes by area. |
 
 Remarks:
+- A setting that is not a valid value (an argument, or `FVQUAL_LAYERS`, `FVQUAL_LANES`, `FVQUAL_MIN_CELL`, `FVQUAL_MAX_DT`, `FVQUAL_OUTLET_ELEVATION`) is refused with a message rather than replaced by its default.
 - Every forcing file must cover day 64.5 to the end day, or the driver stops with
   `forcing does not cover requested simulation interval`.
 - Forcing is sampled at the start of each internal step; steps end at every forcing record and at

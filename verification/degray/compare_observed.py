@@ -345,8 +345,10 @@ def figure_mixed_layer(table, path):
 
 def main():
     where = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    # The W2 DeGray example sits beside its InputFiles (FVQUAL_DEGRAY_DIR).
     prf = (sys.argv[2] if len(sys.argv) > 2 else
-           "/sessions/festive-sharp-feynman/mnt/v5/Examples/DeGray/prf_dam.npt")
+           os.path.join(os.path.dirname(os.environ.get("FVQUAL_DEGRAY_DIR", "").rstrip("/")),
+                        "prf_dam.npt"))
 
     if not os.path.exists(prf):
         print(f"no observed profiles at {prf}")
