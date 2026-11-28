@@ -28,7 +28,9 @@ namespace FVQual::Hydro {
 /*!
  * \brief Density of water from temperature, salinity, and suspended solids.
  *
- * SI units throughout: degrees Celsius, kg/m³, and g/m³ for solids.
+ * SI units throughout: degrees Celsius and kg/m³, solids included. The
+ * internal-mode solver passes temperature and salinity only, so suspended
+ * solids do not enter FVQual's density.
  */
 class FVQual_EXPORT EquationOfState
 {

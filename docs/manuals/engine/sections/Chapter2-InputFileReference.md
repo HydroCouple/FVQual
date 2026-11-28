@@ -1826,7 +1826,7 @@ Messages:
 `sigma distribution must span [0, 1] exactly`;
 `sigma distribution must be strictly increasing (violated at interface <k>)`;
 `layer_count disagrees with sigma_interfaces`;
-`column <c> has a free surface at or below its bed (<surface> <= <bed>); dry columns are handled from Phase 3 onward`
+`column <c> has a free surface at or below its bed (<surface> <= <bed>); every column must be wet (three-dimensional wetting and drying is not implemented)`
 (`fvqual mesh`); `initial water surface must lie above bed in every face` (run).
 
 #### Command: `fvqual mesh` {#fvq_engine_ch2_mesh_command}
@@ -2595,8 +2595,8 @@ A placement decides which layers of a column receive or lose a source's water.
 Remarks:
 - A `selective-withdrawal` source given a positive discharge, or a `density-matched` source given a
   negative one, is refused, statically and in its schedule.
-- The withdrawal zone uses `withdrawal_angle_rad` (sources only; default π, a port in a flat dam
-  face) and the outlet width: `width_m` for sources and transfer intakes, `outlet_width_m` for
+- The withdrawal zone uses the outlet width (`withdrawal_angle_rad` is accepted and stored, default
+  π, but does not yet change the zone; hydrodynamics reference §10.3): `width_m` for sources and transfer intakes, `outlet_width_m` for
   structures. A width of 0 is a point sink. Within 0.1 of the depth from the surface or the bed the
   boundary-interference coefficient doubles.
 - The internal time step is limited so that the gross withdrawal from any cell in one step stays
@@ -2685,8 +2685,8 @@ field of column 0 at 30 s and 120 s shows the move:
 
 Messages:
 `source column index must be non-negative`;
-`selective withdrawal describes an outflow; use DensityMatched for an inflow that finds its own level`;
-`density-matched placement describes an inflow; use SelectiveWithdrawal for an outflow`;
+`selective withdrawal describes an outflow; use "density-matched" placement for an inflow that finds its own level`;
+`density-matched placement describes an inflow; use "selective-withdrawal" placement for an outflow`;
 `source discharge must be finite`; `invalid withdrawal width/angle`;
 `scheduled discharge contradicts placement`; `unknown placement: <name>`;
 `unregistered concentration: <id>`; `inflow concentrations must be transported species`;
@@ -3110,9 +3110,9 @@ Messages:
 `a settling entry needs a species and a velocity, and optionally a benthic receiver`;
 `settling refers to species '<id>', which is not registered`;
 `settling refers to benthic species '<id>', which is not registered`;
-`settling velocity must be non-negative; buoyant rise is not modelled here`;
+`settling velocity must be non-negative; buoyant rise is not modeled here`;
 `species '<id>' is benthic and already on the bed; it cannot settle`;
-`'<id>' is transported, so material settled into it would be advected away again; a benthic receiver must be SpeciesKind::MsxBenthic`.
+`'<id>' is transported, so material settled into it would be advected away again; a benthic receiver must be a bed species (BENTHIC in a deck)`.
 
 #### Record: `[LIGHT]`
 

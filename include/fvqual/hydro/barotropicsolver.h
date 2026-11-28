@@ -420,8 +420,8 @@ public:
      *
      * The unstructured CFL estimate: for each wet cell, area divided by the
      * sum over its edges of length times (|u.n| + sqrt(gh)), scaled by the
-     * Courant number. Returns maxTimeStep when the domain is entirely dry or
-     * motionless.
+     * Courant number. Returns maxTimeStep only when the domain is entirely dry:
+     * a still, wet cell is still limited by its gravity-wave speed sqrt(g h).
      */
     [[nodiscard]] double stableTimeStep() const;
 
@@ -477,7 +477,8 @@ public:
 
     /*!
      * \brief Total water volume (m³) — the quantity the mass-closure gate
-     *        tracks.
+     *        tracks: depth times plan area for a prismatic column, the
+     *        storage-curve volume for a column with hypsography.
      */
     [[nodiscard]] double totalVolume() const noexcept;
 
@@ -668,7 +669,7 @@ public:
      *   collapses to `(eta - bed)^{5/3}` and `h_c` is the full depth exactly.
      *   Existing models without a curve are therefore untouched.
      * - A **triangular** column, area growing linearly from the bed, gives
-     *   `h_c = (3/8)^{3/5} * depth ~ 0.566 * depth`, while its storage depth is
+     *   `h_c = (3/8)^{3/5} * depth ~ 0.555 * depth`, while its storage depth is
      *   half the depth. Deeper than the storage average, shallower than the
      *   maximum, which is where a conveyance depth belongs.
      *

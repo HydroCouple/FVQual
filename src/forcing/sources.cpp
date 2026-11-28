@@ -24,49 +24,6 @@ double layerCentre(const Mesh::LayeredMesh &mesh, int64_t column, int layer)
     return 0.5 * (mesh.z(column, layer) + mesh.z(column, layer + 1));
 }
 
-/*!
- * \brief Bulk buoyancy frequency N (1/s) of a column.
- *
- * N sets the thickness of a withdrawal envelope: strong stratification
- * confines the approaching flow to a thin band, weak stratification lets it
- * draw from most of the column.
- *
- * Deliberately the *column-scale* value rather than the gradient local to the
- * outlet. The local form has a pathology that shows up immediately in a
- * two-layer reservoir: a port set well below a sharp thermocline sits in
- * uniform cold water where the local gradient is zero, so the envelope would
- * be reported as unbounded and the outlet would appear to draw from the
- * surface — the exact opposite of what a deep port does. It is the density
- * contrast the outlet must work against that confines the flow, and that is a
- * property of the column.
- *
- * CE-QUAL-W2 refines this by iterating the zone limits against the gradient
- * inside them; that refinement is worth having later and is not needed for the
- * envelope to behave correctly.
- */
-double buoyancyFrequency(const Mesh::LayeredMesh &mesh, std::span<const double> density,
-                         int64_t column, double gravity, double referenceDensity)
-{
-    const int layers = mesh.layerCount();
-
-    if (layers < 2)
-        return 0.0;
-
-    const double surfaceDensity = density[static_cast<size_t>(mesh.cell(column, 0))];
-    const double bedDensity =
-        density[static_cast<size_t>(mesh.cell(column, layers - 1))];
-
-    const double depth = mesh.z(column, 0) - mesh.z(column, layers);
-
-    if (depth <= 0.0)
-        return 0.0;
-
-    const double squared =
-        gravity / referenceDensity * (bedDensity - surfaceDensity) / depth;
-
-    return squared > 0.0 ? std::sqrt(squared) : 0.0;
-}
-
 } // namespace
 
 int SourceSet::add(const Source &source, std::string &message)
@@ -80,14 +37,14 @@ int SourceSet::add(const Source &source, std::string &message)
     if (source.placement == Placement::SelectiveWithdrawal && source.discharge > 0.0)
     {
         message = "selective withdrawal describes an outflow; "
-                  "use DensityMatched for an inflow that finds its own level";
+                  "use \"density-matched\" placement for an inflow that finds its own level";
         return -1;
     }
 
     if (source.placement == Placement::DensityMatched && source.discharge < 0.0)
     {
         message = "density-matched placement describes an inflow; "
-                  "use SelectiveWithdrawal for an outflow";
+                  "use \"selective-withdrawal\" placement for an outflow";
         return -1;
     }
 

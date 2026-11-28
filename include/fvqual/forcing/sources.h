@@ -135,9 +135,9 @@ struct FVQual_EXPORT Source
      * The near-field geometry the outlet presents to the pool. A port on a wide
      * dam with a vertical face sees a half-space, θ = π, which is the default
      * and the case the W2 technical note documents; a port recessed in a
-     * channel sees less. It enters the point-sink zone limit directly
-     * (Smith et al. 1987, eq. 1a), so it is the lever that gives selective
-     * withdrawal a weak two-dimensionality.
+     * channel sees less. Stored as given but not yet used: the zone thickness
+     * of distribute() does not depend on it, so changing it alone does not
+     * change the withdrawal.
      */
     double withdrawalAngle = 3.14159265358979323846;
 

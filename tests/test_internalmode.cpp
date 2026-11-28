@@ -9,13 +9,12 @@
  * exactness of the rest state, and the accuracy of the baroclinic pressure
  * gradient — the quantity risk R1 is about.
  *
- * **What is deliberately not here.** Baroclinic *dynamics* — the internal
- * seiche and lock-exchange gates — are not yet passing and are recorded as an
- * open item rather than as skipped tests. The three
- * rest-state tests below are what localize that failure: the solver holds a
- * homogeneous basin and a stratified basin motionless to round-off, so the
- * coupling machinery is exact and the defect lies in the response to a
- * baroclinic forcing, not in the plumbing.
+ * Baroclinic *dynamics* are gated too: the two-layer internal seiche and the
+ * lock-exchange front speed are checked against linear and gravity-current
+ * theory below. The rest-state tests localize a failure of those gates: when
+ * the solver holds a homogeneous basin and a stratified basin motionless to
+ * round-off, the coupling machinery is exact and any defect lies in the
+ * response to a baroclinic forcing, not in the plumbing.
  */
 
 #include "fvqual/hydro/equationofstate.h"

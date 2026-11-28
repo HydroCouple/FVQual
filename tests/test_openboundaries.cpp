@@ -456,10 +456,10 @@ TEST(OpenBoundaries, ASupercriticalOutflowIgnoresTheStageImposedOnIt)
     }
 }
 
-TEST(OpenBoundaries, TheInternalModeRefusesOpenBoundariesForNow)
+TEST(OpenBoundaries, AnOpenBoundaryIsRecordedOnTheExternalSolver)
 {
-    // Scalar transport across an opening is undefined (F2.3b), so a
-    // three-dimensional run must refuse rather than transport nonsense.
+    // The external solver reports an added open boundary, which is how the
+    // internal mode finds the edges whose scalar transport it must link.
     Channel channel;
     channel.build(10, 500.0, 20.0, -5.0, 0.0);
 

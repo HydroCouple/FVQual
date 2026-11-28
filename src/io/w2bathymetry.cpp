@@ -37,7 +37,7 @@ std::vector<std::string> splitCsv(const std::string &line)
     return out;
 }
 
-//! Reads the numeric fields after the label, stopping at the first blank.
+//! Reads the numeric fields after the label, skipping blank fields.
 bool readRow(const std::vector<std::string> &fields, size_t expected,
              std::vector<double> &out, std::string &why)
 {
@@ -485,11 +485,12 @@ bool W2Bathymetry::applyHypsography(Mesh::LayeredMesh &mesh, std::string &messag
         std::vector<double> elevation;
         std::vector<double> area;
 
-        // Sampled at layer midpoints, deepest first. The integral of a linear
-        // interpolant over a layer equals its midpoint value times the
-        // thickness, so each layer's volume comes out at exactly B x DLX x H —
-        // sampling at layer boundaries would average adjacent widths and lose
-        // storage wherever the reservoir narrows.
+        // Sampled at layer midpoints, deepest first. Over a layer of thickness
+        // H the linear interpolant integrates to H w_k + (H/8)(w_{k+1} - 2 w_k
+        // + w_{k-1}), so a layer's volume is exactly B x DLX x H only where the
+        // width does not change across it; the column total is what matches
+        // W2. Sampling at layer boundaries would average adjacent widths and
+        // lose more storage wherever the reservoir narrows.
         for (int k = layerCount() - 1; k >= 0; --k)
         {
             const double w = width(k, segment);

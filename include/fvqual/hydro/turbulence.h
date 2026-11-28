@@ -46,7 +46,9 @@
  *     Deps/Dt= d/dz( nu_t/sigma_eps deps/dz) + eps/k (c1 P + c3 B - c2 eps)
  *
  * with shear production `P = nu_t S²`, buoyancy production `B = -K_t N²`, and
- * `nu_t = c_mu k²/eps`. Stability functions are Galperin's quasi-equilibrium
+ * `nu_t = sqrt(2) s_M k²/eps`, `K_t = sqrt(2) s_H k²/eps` (the sqrt(2) folds
+ * the k-versus-q² convention of the stability-function fit into this
+ * formulation). Stability functions are Galperin's quasi-equilibrium
  * form, which is algebraic and bounded — enough for a stratified reservoir and
  * far cheaper than a full second-moment closure.
  *

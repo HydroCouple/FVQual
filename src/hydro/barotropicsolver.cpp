@@ -1420,7 +1420,14 @@ double BarotropicSolver::totalVolume() const noexcept
     for (int64_t c = 0; c < m_columnCount; ++c)
     {
         const size_t i = static_cast<size_t>(c);
-        total += m_h[i] * area[i];
+
+        // A column with a storage curve holds its curve's volume, which is
+        // what advance() conserves; depth times plan area would overstate a
+        // column that narrows downward.
+        const bool curved = m_hasHypsography && !m_storage.empty() &&
+                            !m_storage[i].elevation.empty();
+        total += curved ? storageVolume(c, m_eta[i], area[i], m_eta[i] - m_h[i])
+                        : m_h[i] * area[i];
     }
 
     return total;

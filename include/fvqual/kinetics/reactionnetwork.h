@@ -14,9 +14,9 @@
  * engine.
  *
  * **Temperature is not a special case.** It is a transported species like any
- * other, so a rate law may reference `T` — or any other species — simply by
- * name. Arrhenius temperature dependence is then something the modeller writes,
- * not something the engine hard-codes.
+ * other, so a rate law references it by its registry id, `__TEMPERATURE__` —
+ * as it does any other species. Arrhenius temperature dependence is then
+ * something the modeler writes, not something the engine hard-codes.
  *
  * **Splitting.** Transport runs, then reactions run on the transported field:
  * first-order Lie splitting. The error is `O(dt)` in the splitting itself,
@@ -100,7 +100,7 @@ struct FVQual_EXPORT ReactionDiagnostics
     //! Cells where the integrator failed to reach the requested accuracy.
     int64_t unconvergedCells = 0;
 
-    //! Integrator calls made — one per cell with at least one rate law.
+    //! Cells integrated: every cell, including cells with no applicable law.
     int64_t integrations = 0;
 };
 

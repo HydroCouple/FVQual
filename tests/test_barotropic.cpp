@@ -356,6 +356,41 @@ TEST(Barotropic, WindSetupIsReachedFromRestOverAShoalingBed)
  * less than its surface area suggests, so the same outflux empties it faster,
  * and an impulsive stress is what discovers that.
  */
+// totalVolume() is the mass-closure quantity, so over a storage curve it must
+// be the curve's volume, which advance() conserves, not depth times plan area.
+TEST(Barotropic, TotalVolumeIsTheStorageCurvesVolume)
+{
+    constexpr int    kColumns = 4;
+    constexpr double kBed     = -10.0;
+    constexpr double kTop     = 1.0;
+
+    BarotropicOptions options;
+    options.gravity = kGravity;
+    const HorizontalMesh mesh = channel(kColumns, 400.0, 100.0, [](double) { return kBed; });
+
+    BarotropicSolver solver;
+    std::string      message;
+    ASSERT_TRUE(solver.initialize(mesh, options, message)) << message;
+
+    double expected = 0.0;
+    for (int64_t c = 0; c < mesh.faceCount(); ++c)
+    {
+        const double plan = mesh.faceArea()[static_cast<size_t>(c)];
+        // Area grows linearly from a tenth of the plan area at the bed to all
+        // of it at kTop; below a surface at 0 that holds
+        // plan * (0.1 * 10 + 0.9 / 11 * 10² / 2).
+        const std::vector<double> elevation = {kBed, kTop};
+        const std::vector<double> area      = {0.1 * plan, plan};
+        ASSERT_TRUE(solver.setHypsography(c, elevation, area, message)) << message;
+        expected += plan * (0.1 * 10.0 + 0.9 / 11.0 * 50.0);
+    }
+
+    const std::vector<double> flat(static_cast<size_t>(kColumns), 0.0);
+    ASSERT_TRUE(solver.setSurface(flat, message)) << message;
+
+    EXPECT_NEAR(solver.totalVolume(), expected, 1.0e-9 * expected);
+}
+
 TEST(Barotropic, AnImpulsiveGustOverATaperingBasinDoesNotEmptyIt)
 {
     constexpr int    kColumns = 40;

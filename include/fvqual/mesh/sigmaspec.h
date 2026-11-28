@@ -60,9 +60,11 @@ struct FVQual_EXPORT SigmaSpec
 
     /*!
      * \brief Surface/bottom blend in [0, 1] for Distribution::Stretched:
-     *        0 clusters toward the surface, 1 toward the bed. Surface
-     *        clustering is the usual choice for thermally stratified
-     *        reservoirs, where the gradient lives in the epilimnion.
+     *        0 clusters toward the surface, 1 clusters symmetrically at both
+     *        the surface and the bed (the tanh term), and values between
+     *        blend the two. Surface clustering is the usual choice for
+     *        thermally stratified reservoirs, where the gradient lives in the
+     *        epilimnion.
      */
     double b = 0.0;
 

@@ -37,11 +37,12 @@
  *
  * **Where the curve is sampled matters.** W2's width is a step function of
  * elevation — constant within a layer — while a hypsographic curve is
- * piecewise linear. Sampling at layer *midpoints* is what makes the two agree:
- * the integral of a linear function over a layer equals its midpoint value
- * times the thickness, so each layer's volume comes out at exactly
- * `B x DLX x H`. Sampling at layer boundaries instead would average adjacent
- * widths and lose volume wherever the reservoir narrows.
+ * piecewise linear. Sampling at layer *midpoints* is what brings the two
+ * close: over a layer of thickness `H` the interpolant integrates to
+ * `H w_k + (H/8)(w_{k+1} - 2 w_k + w_{k-1})`, which is `B x DLX x H` exactly
+ * where the width is constant across the layer, and the column total matches
+ * W2. Sampling at layer boundaries instead would average adjacent widths and
+ * lose more volume wherever the reservoir narrows.
  */
 
 #ifndef FVQual_IO_W2BATHYMETRY_H

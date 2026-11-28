@@ -295,8 +295,8 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
 | `verification/scenarios.cpp`: open-boundary rarefaction, radiating versus reflecting | Animated comparisons |
 | `docs.example.hydro-wind-setup` | The example of §11.8 |
 
-`OpenBoundaries.TheInternalModeRefusesOpenBoundariesForNow` predates the boundary transport: its body
-only checks that an open boundary can be added to the external solver.
+`OpenBoundaries.AnOpenBoundaryIsRecordedOnTheExternalSolver` checks that an added open boundary is
+reported by the external solver, which is how the internal mode finds the edges to link.
 
 ## 11.12 Source map
 

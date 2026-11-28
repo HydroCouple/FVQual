@@ -173,8 +173,8 @@ negative depths are clamped (Chapter 4). A standalone external run wets and drie
 **Internal mode.** Three-dimensional wetting and drying is not implemented. `initialize` refuses any
 column of zero depth ("column c is dry; the internal mode requires every column to be wet
 (three-dimensional wetting and drying is deferred to F3.4)"). During a run, `updateSurface` refuses a
-surface at or below the bed ("column c has a free surface at or below its bed (… <= …); dry columns
-are handled from Phase 3 onward"), the step fails, and a composition run stops with "advancing the
+surface at or below the bed ("column c has a free surface at or below its bed (… <= …); every column
+must be wet (three-dimensional wetting and drying is not implemented)"), the step fails, and a composition run stops with "advancing the
 solver: …". Between those limits a column keeps all its layers however shallow it becomes: when
 \f$H < K \Delta z_{\min}\f$ the layers are equal, \f$H/K\f$ thick, and the vertical Courant limit
 (5-18) on those thin layers can collapse the internal step. A column the external mode treats as dry

@@ -29,10 +29,10 @@ is written `1.0/86400`. The deck's species must be declared in `[SPECIES]`; a re
 
 Configuration refuses, with these messages:
 
-- a negative velocity: `settling velocity must be non-negative; buoyant rise is not modelled here`;
+- a negative velocity: `settling velocity must be non-negative; buoyant rise is not modeled here`;
 - settling of a benthic species: `species '<id>' is benthic and already on the bed; it cannot settle`;
 - a transported receiver:
-  `'<id>' is transported, so material settled into it would be advected away again; a benthic receiver must be SpeciesKind::MsxBenthic`;
+  `'<id>' is transported, so material settled into it would be advected away again; a benthic receiver must be a bed species (BENTHIC in a deck)`;
 - an unknown species or receiver: `settling refers to species '<id>', which is not registered` and
   `settling refers to benthic species '<id>', which is not registered`.
 

@@ -54,9 +54,9 @@ bed as an underflow, one warmer than the surface stays on top as an overflow, an
 interleaves at its own density. Its inflow density is \f$\rho_w(T_{\mathrm{in}})\f$ of Chapter 6, from
 temperature alone; the placement puts all of the inflow in one layer and does not model entrainment
 in the plunge or the near field. Selective withdrawal is for outflows. A source that contradicts its
-placement is refused: "selective withdrawal describes an outflow; use DensityMatched for an inflow
-that finds its own level", "density-matched placement describes an inflow; use SelectiveWithdrawal
-for an outflow", "a selective withdrawal cannot be given a positive discharge", "a density-matched
+placement is refused: "selective withdrawal describes an outflow; use "density-matched" placement
+for an inflow that finds its own level", "density-matched placement describes an inflow; use
+"selective-withdrawal" placement for an outflow", "a selective withdrawal cannot be given a positive discharge", "a density-matched
 inflow cannot be given a negative discharge", "scheduled discharge contradicts placement".
 
 **Composition.** For transport, each cell that inflow reaches receives the discharge-weighted mixture

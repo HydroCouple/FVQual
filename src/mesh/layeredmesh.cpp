@@ -89,7 +89,8 @@ bool LayeredMesh::regenerate(std::span<const double> surfaceElevation, std::stri
                       " has a free surface at or below its bed (" +
                       std::to_string(surfaceElevation[static_cast<size_t>(c)]) + " <= " +
                       std::to_string(bed[static_cast<size_t>(c)]) +
-                      "); dry columns are handled from Phase 3 onward";
+                      "); every column must be wet (three-dimensional wetting and "
+                      "drying is not implemented)";
             return false;
         }
     }

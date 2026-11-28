@@ -37,7 +37,7 @@ bool SettlingSet::setVelocity(int species, double velocity,
         // velocity would make the matrix upper triangular and this solve wrong
         // rather than merely inaccurate.
         message = "settling velocity must be non-negative; buoyant rise is not "
-                  "modelled here";
+                  "modeled here";
         return false;
     }
 
@@ -45,6 +45,15 @@ bool SettlingSet::setVelocity(int species, double velocity,
     {
         message = "species '" + registry.definition(species).id +
                   "' is benthic and already on the bed; it cannot settle";
+        return false;
+    }
+
+    // Temperature and water age are properties of the water, not particulates.
+    const State::SpeciesKind kind = registry.definition(species).kind;
+    if (kind == State::SpeciesKind::Temperature || kind == State::SpeciesKind::Age)
+    {
+        message = "species '" + registry.definition(species).id +
+                  "' is a property of the water (temperature or age); it cannot settle";
         return false;
     }
 
@@ -76,7 +85,7 @@ bool SettlingSet::setBenthicReceiver(int species, int benthic,
     {
         message = "'" + registry.definition(benthic).id +
                   "' is transported, so material settled into it would be advected "
-                  "away again; a benthic receiver must be SpeciesKind::MsxBenthic";
+                  "away again; a benthic receiver must be a bed species (BENTHIC in a deck)";
         return false;
     }
 

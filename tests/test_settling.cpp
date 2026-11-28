@@ -212,6 +212,26 @@ TEST(Settling, MisconfigurationIsRefused)
         << message;
 }
 
+// Temperature and water age are properties of the water, not particulates; a
+// settling velocity on either was accepted.
+TEST(Settling, TemperatureAndAgeCannotSettle)
+{
+    FVQual::State::SpeciesRegistry registry;
+    std::string                    message;
+    const int temperature = registry.addTemperature(10.0, message);
+    ASSERT_GE(temperature, 0) << message;
+    const int age = registry.addAge(message);
+    ASSERT_GE(age, 0) << message;
+
+    FVQual::Transport::SettlingSet settling;
+    settling.initialize(registry);
+    for (int species : {temperature, age})
+    {
+        EXPECT_FALSE(settling.setVelocity(species, 1.0e-5, registry, message));
+        EXPECT_NE(message.find("property of the water"), std::string::npos) << message;
+    }
+}
+
 TEST(Settling, ASpeciesWithNoVelocityDoesNotMove)
 {
     // Dissolved constituents must be untouched, and it must cost nothing to
