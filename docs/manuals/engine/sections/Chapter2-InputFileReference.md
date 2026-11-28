@@ -2765,8 +2765,8 @@ Remarks:
 - The static `opening` is not range-checked; the rating clamps it to [0, 1]. Scheduled openings
   outside [0, 1] are refused.
 - **Placement must describe an outflow** for every structure except a positive-capacity pump. A
-  release structure with `"placement": "density-matched"` passes configuration and then fails at its
-  first step; `fvqual run` prints the component's reason after `workflow error: component '<id>' failed during update`.
+  release structure with `"placement": "density-matched"` is refused when the operations are
+  configured: `structure '<id>' releases water, so it cannot use "density-matched" placement; …`.
 - Structures are reported in `budget_<family>_structure_in` (positive pumps) and
   `budget_<family>_structure_out`.
 
