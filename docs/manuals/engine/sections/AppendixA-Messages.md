@@ -915,7 +915,7 @@ The internal mode drives the external mode with arrays it sizes itself, and the 
 | `a storage curve needs at least two matching elevation/area samples` | `BarotropicSolver::setHypsography` | Arrays differ in length or hold fewer than two samples. The layered mesh checks the same curve first. |
 | `storage-curve elevations must increase strictly` | `BarotropicSolver::setHypsography` | Elevations repeat or decrease. The layered mesh checks first. |
 | `storage area must not decrease with elevation` | `BarotropicSolver::setHypsography` | An area is smaller than the one below it. The layered mesh checks first. |
-| `storage area must be positive at every sampled elevation` | `BarotropicSolver::setHypsography` | The lowest sample of a storage curve has zero area. The layered mesh accepts a zero area, but the external mode divides by it, so the internal mode's `initialize` fails with this message. The W2 importer and the thermal column always give a positive bottom area; a C++ caller must too. |
+| `storage area must be positive at every sampled elevation` | `LayeredMesh::setHypsography`, `BarotropicSolver::setHypsography` | The lowest sample of a storage curve has zero area. The external mode divides by the area at the surface, so the curve is refused when it is set. The W2 importer and the thermal column always give a positive bottom area; a C++ caller must too. |
 | `time step must be positive` | `BarotropicSolver::step` | A C++ caller stepped the external mode with a step of 0 or less. |
 
 ### A.9.4 Checkpoints (src/hydro/internalcheckpoint.cpp)

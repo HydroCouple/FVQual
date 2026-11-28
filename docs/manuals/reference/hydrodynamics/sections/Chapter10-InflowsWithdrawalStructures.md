@@ -165,8 +165,8 @@ paired source, which then decides where in the column the water comes from. `Str
 evaluates the rating laws, with \f$\eta\f$ the upstream surface (the column's external-mode surface),
 \f$z_c\f$ the crest, centre or invert elevation (`crest_elevation_m`), \f$z_t\f$ the tailwater
 (`tailwater_elevation_m`, default \f$-10^{30}\f$ m, free discharge), \f$C\f$ the discharge
-coefficient (`coefficient`; zero selects the type default) and \f$g = 9.80665\f$ m/s², a constant of
-the structure code:
+coefficient (`coefficient`; zero selects the type default) and \f$g\f$ the configured gravity
+(`InternalModeOptions::gravity`, 9.80665 m/s² by default), which the solver passes to the structures:
 
 | Type (`type`) | Discharge magnitude | Default \f$C\f$ | Required |
 |---|---|---|---|
@@ -315,7 +315,6 @@ whose identifier was already accepted is a replay and is not applied again.
   not the width of the section at that elevation, even with a storage curve.
 - Inflows carry no momentum.
 - Outflow structures never reverse; an orifice passes nothing while the water is below its centre.
-- Structures use \f$g = 9.80665\f$ m/s² whatever the configured gravity.
 - Outlet groups do not redistribute a shortfall, and decide the split once per internal step.
 - A density-matched transfer outfall is placed with the previous step's carried temperature.
 
@@ -332,6 +331,7 @@ whose identifier was already accepted is a replay and is not applied again.
 | `Sources.InflowDeliversItsConstituentLoad`, `Sources.WithdrawalRemovesConstituentAtAmbientConcentration` | Inflow loads and ambient withdrawal |
 | `GrossTurnover.*` (5 tests) | (10-6): net-zero exchange stays positive and refines to a tank solution; summed sinks bind below the hydrodynamic floor; retries do not count rejected water |
 | `Structures.WeirFollowsItsRatingCurve`, `Structures.SubmergenceThrottlesAWeir`, `Structures.OrificeFollowsItsRatingCurveAndItsGate` | Table 10-1 |
+| `Structures.TheSolversGravityRatesItsOrifices` | An orifice under a solver configured with \f$g = 4\f$ m/s² rates with that gravity |
 | `Structures.OutletWorksDoNotRunBackwards`, `Structures.PumpHysteresisDoesNotChatter`, `Structures.GateClosureStopsTheRelease` | Direction, deadband, gate closure |
 | `Structures.ReservoirDrawsDownToItsWeirCrestAndStops` | The level never passes the crest; residual below \f$10^{-10}\f$ m/s |
 | `Structures.DrawdownFollowsTheClosedFormWeirLaw` | The closed-form weir drawdown within 10% after two basin transits, with the rating holding at every instant |

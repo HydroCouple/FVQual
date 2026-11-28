@@ -200,6 +200,15 @@ bool LayeredMesh::setHypsography(int64_t column, std::span<const double> elevati
         }
     }
 
+    // The external mode divides by the area at the surface, so it refuses a
+    // zero area at the lowest sample; refuse it here, where the curve is set,
+    // rather than letting the solver's initialization fail on it later.
+    if (!(area.front() > 0.0))
+    {
+        message = "storage area must be positive at every sampled elevation";
+        return false;
+    }
+
     m_hypsography.resize(static_cast<size_t>(m_columnCount));
 
     Hypsography &curve = m_hypsography[static_cast<size_t>(column)];

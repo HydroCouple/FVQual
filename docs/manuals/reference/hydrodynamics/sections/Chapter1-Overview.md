@@ -293,8 +293,8 @@ coefficient named in this volume. Composition keys are documented in
 
 The internal solver passes \f$g\f$, \f$\rho_0\f$ (as the external water density), \f$n_M\f$ and
 the uniform wind stress to the external solver; the external Courant number, dry depth and step
-bounds keep their `BarotropicOptions` defaults under the internal mode. Hydraulic structures use
-\f$g = 9.80665\f$ m/s² in their rating laws regardless of the configured gravity (Chapter 10).
+bounds keep their `BarotropicOptions` defaults under the internal mode. Hydraulic structures rate
+with the configured gravity as well (Chapter 10).
 
 ## 1.9 What is not represented
 

@@ -57,13 +57,13 @@ non-negative areas, strictly increasing elevations and areas that do not decreas
 non-monotone curve would make the stage a non-unique function of volume): "hypsography needs at least
 two samples to interpolate between", "hypsography needs one area per elevation; got m and n",
 "hypsographic area must be non-negative", "hypsographic elevations must increase strictly",
-"hypsographic area must not decrease with elevation", "column c is out of range", "attach the
-horizontal mesh with build() before setting hypsography". After setting curves, call
-`updateSurface` once to recompute the volumes. The internal mode copies every curve to the external
-solver at initialization, and the external solver additionally requires the lowest area to be
-positive ("storage area must be positive at every sampled elevation"), because a zero area divides
-by zero when the pool reaches it. A curve with a zero area at its lowest sample is therefore accepted
-by the mesh and refused when the internal mode initializes.
+"hypsographic area must not decrease with elevation", "storage area must be positive at every
+sampled elevation", "column c is out of range", "attach the horizontal mesh with build() before
+setting hypsography". The lowest area must be positive because the external mode divides by the area
+at the surface, and a zero area divides by zero when the pool reaches it; the mesh refuses it when
+the curve is set, as the external solver does. After setting curves, call `updateSurface` once to
+recompute the volumes. The internal mode copies every curve to the external solver at
+initialization.
 
 ## 9.3 Stage from volume {#fvq_hydro_ch9_stage}
 

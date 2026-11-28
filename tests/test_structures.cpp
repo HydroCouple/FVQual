@@ -77,7 +77,7 @@ struct Reservoir
     InternalModeSolver solver;
 
     void build(int columns, int layers, double length, double width, double bed,
-               double surface)
+               double surface, double gravity = kGravity)
     {
         std::string message;
 
@@ -98,7 +98,7 @@ struct Reservoir
         state.allocate(layered, registry);
 
         InternalModeOptions options;
-        options.gravity   = kGravity;
+        options.gravity   = gravity;
         options.manningN  = 0.0;
         options.cflNumber = 0.5;
 
@@ -304,6 +304,28 @@ TEST(Structures, StructureDrivesItsSource)
 
     // Releases are negative, as a withdrawal is.
     EXPECT_LT(sources.netDischarge(), 0.0);
+}
+
+// The solver's configured gravity must reach the orifice and pipe ratings;
+// they used a fixed 9.80665.
+TEST(Structures, TheSolversGravityRatesItsOrifices)
+{
+    constexpr double gravity = 4.0;
+    Reservoir        reservoir;
+    reservoir.build(/*columns=*/1, /*layers=*/2, 100.0, 100.0, /*bed=*/-10.0, /*surface=*/0.0,
+                    gravity);
+    std::string message;
+
+    // Centered 4 m below the surface, so the head is 4 m.
+    const int index = reservoir.solver.structures().add(orifice(-4.0, 0.5, 0.6),
+                                                        reservoir.solver.sources(), message);
+    ASSERT_GE(index, 0) << message;
+    const std::vector<double> surface(1, 0.0);
+    ASSERT_TRUE(reservoir.solver.structures().update(surface, reservoir.solver.sources(), message))
+        << message;
+
+    EXPECT_NEAR(reservoir.solver.structures().discharge(index),
+                -0.6 * 0.5 * std::sqrt(2.0 * gravity * 4.0), 1.0e-12);
 }
 
 // ── The feedback that matters ─────────────────────────────────────────────

@@ -399,6 +399,12 @@ TEST(Hypsography, MalformedCurvesAreRefused)
     EXPECT_FALSE(
         column.layered.setHypsography(0, {{-10.0, 0.0}}, {{-1.0, 100.0}}, message));
 
+    // Zero area at the lowest sample: the external mode divides by the area at
+    // the surface and refuses it, so the mesh refuses it too, with the same text.
+    EXPECT_FALSE(
+        column.layered.setHypsography(0, {{-10.0, 0.0}}, {{0.0, 100.0}}, message));
+    EXPECT_EQ(message, "storage area must be positive at every sampled elevation");
+
     // Out of range.
     EXPECT_FALSE(
         column.layered.setHypsography(7, {{-10.0, 0.0}}, {{100.0, 200.0}}, message));

@@ -10,8 +10,6 @@ namespace FVQual::Forcing {
 
 namespace {
 
-constexpr double kGravity = 9.80665;
-
 /*!
  * \brief Conventional discharge coefficients, used when none is given.
  */
@@ -30,7 +28,7 @@ double defaultCoefficient(StructureType type)
 
 } // namespace
 
-double StructureSet::rate(const Structure &structure, double upstream)
+double StructureSet::rate(const Structure &structure, double upstream, double gravity)
 {
     const double coefficient = structure.coefficient > 0.0
                                    ? structure.coefficient
@@ -89,7 +87,7 @@ double StructureSet::rate(const Structure &structure, double upstream)
             return 0.0;
 
         return coefficient * structure.area * std::clamp(structure.opening, 0.0, 1.0) *
-               std::sqrt(2.0 * kGravity * driving);
+               std::sqrt(2.0 * gravity * driving);
     }
 
     case StructureType::Pipe:
@@ -108,7 +106,7 @@ double StructureSet::rate(const Structure &structure, double upstream)
             return 0.0;
 
         return coefficient * structure.area * std::clamp(structure.opening, 0.0, 1.0) *
-               std::sqrt(2.0 * kGravity * driving);
+               std::sqrt(2.0 * gravity * driving);
     }
 
     case StructureType::Pump:
@@ -307,7 +305,7 @@ bool StructureSet::update(std::span<const double> surfaceElevation, SourceSet &s
             }
         }
 
-        double magnitude = rate(structure, upstream);
+        double magnitude = rate(structure, upstream, m_gravity);
 
         // Under a schedule the rating is the capacity, not the release: an
         // operator opens the gate as far as the demand needs and no further,

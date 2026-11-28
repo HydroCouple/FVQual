@@ -307,15 +307,27 @@ public:
      *
      * \param[in] structure The structure.
      * \param[in] upstream  Upstream water-surface elevation (m).
+     * \param[in] gravity   Gravitational acceleration of the orifice and pipe
+     *                      ratings (m/s²).
      * \return Discharge magnitude (m³/s), always non-negative.
      */
-    [[nodiscard]] static double rate(const Structure &structure, double upstream);
+    [[nodiscard]] static double rate(const Structure &structure, double upstream,
+                                     double gravity = 9.80665);
+
+    /*!
+     * \brief Sets the gravitational acceleration update() rates with (m/s²).
+     *
+     * The internal-mode solver passes its configured gravity, so a model run
+     * with another value rates its orifices and pipes with the same one.
+     */
+    void setGravity(double gravity) noexcept { m_gravity = gravity; }
 
 private:
     std::vector<Structure> m_structures;
     std::vector<int>       m_sourceIndex;
     std::vector<double>    m_discharge;
     std::vector<char>      m_running;
+    double                 m_gravity = 9.80665; //!< Rating gravity (m/s²).
 };
 
 } // namespace FVQual::Forcing

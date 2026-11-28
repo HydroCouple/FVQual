@@ -2741,7 +2741,7 @@ Parameters:
 
 Ratings, with upstream water surface \f$ \eta \f$ (m) in the structure's column, crest
 \f$ z_c \f$, tailwater \f$ z_t \f$, head \f$ H = \eta - z_c \f$, coefficient *C*, gravity
-*g* = 9.80665 m/s² and opening *o*; every rating is zero when \f$ H \le 0 \f$, except a pump's:
+the solver's gravity *g* (9.80665 m/s² by default) and opening *o*; every rating is zero when \f$ H \le 0 \f$, except a pump's:
 
 | Type | Discharge (m³/s) |
 |---|---|

@@ -169,6 +169,9 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
     externalOptions.windStressY     = options.windStressY;
     externalOptions.frictionEnabled = true;
 
+    // Outlet works rate orifices and pipes with the same gravity.
+    m_structures.setGravity(options.gravity);
+
     if (!m_external.initialize(mesh.horizontal(), externalOptions, message))
         return false;
 
