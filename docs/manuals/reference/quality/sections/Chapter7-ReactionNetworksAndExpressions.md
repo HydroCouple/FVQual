@@ -84,9 +84,9 @@ from the scope. The hypsographic factors are supplied only when the mesh has hyp
 scoped; otherwise the prism factor \f$1/h_i\f$ applies.
 
 A consequence worth checking in any areal model: under hypsography the bed factor uses the area of the
-deepest interface, not the sloping bank contact, and a benthic store is per plan area. A pair of
-bed laws exchanging the same areal rate between a store and the water therefore conserves only on a
-prismatic column (@ref fvq_quality_ref_ch6_settling "Section 6.6").
+deepest interface, not the sloping bank contact. A benthic store is per unit of that same area, so a
+pair of bed laws exchanging the same areal rate between a store and the water conserves on every
+column (@ref fvq_quality_ref_ch6_settling "Section 6.6").
 
 ## 7.4 Names a rate law may use
 

@@ -92,7 +92,8 @@ result looks wrong.
   accumulated in J directly. Latent heat is energy only: evaporation does not remove water.
 - **Species.** Concentration × m³ inventories are converted to kg by the declared units: `kg/m3` and
   `kg/m2` by 1; `mg/L`, `g/m3` and `g/m2` by 10⁻³; `ug/L` and `mg/m3` by 10⁻⁶. A `BENTHIC` species'
-  inventory is its areal value × the plan area of each column's bed. For any other units string the
+  inventory is its areal value × the bed interface area of each column, the plan area on a prismatic
+  column. For any other units string the
   budget stays in the declared basis — concentration × m³, or × m² for a benthic species — and its
   manifest description says so, for example `AGE inventory (d * m3)`.
 - Every budget item is cumulative: subtract two records to get the amount over an interval.

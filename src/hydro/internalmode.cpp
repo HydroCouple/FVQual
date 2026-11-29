@@ -2560,10 +2560,16 @@ bool InternalModeSolver::advance(double duration, std::string &message)
 
 double InternalModeSolver::totalSpeciesMass(int species) const
 {
+    // A benthic store's areal basis is the bed interface area, the area a BED
+    // law on water uses to reach it. With the plan area here, a pair of laws
+    // moving mass between the water and the store conserved only on prisms,
+    // where the two areas are the same.
     if (m_species->definition(species).kind == State::SpeciesKind::MsxBenthic) {
+        const int layers = m_mesh->layerCount();
         double amount = 0;
         for (int64_t c = 0; c < m_mesh->columnCount(); ++c)
-            amount += m_state->speciesAt(species, m_mesh->cell(c, m_mesh->layerCount()-1)) * m_mesh->horizontal().faceArea()[c];
+            amount += m_state->speciesAt(species, m_mesh->cell(c, layers-1)) *
+                      m_mesh->interfaceArea()[static_cast<size_t>(m_mesh->interfaceSlot(c, layers))];
         return amount;
     }
     return m_state->totalMass(species, *m_mesh);

@@ -3037,7 +3037,7 @@ Format: `id units initial [BENTHIC]`
 | `id` | name | Species identifier. Must be unique, and is used by rate laws, `concentrations` objects and outputs. |
 | `units` | text | Concentration units. `kg/m3`, `mg/L`, `g/m3`, `ug/L` and `mg/m3` are converted to kg in inventories and budgets; `kg/m2` and `g/m2` are converted for budgets; any other text is kept as a label, and the species' outputs and budgets are marked `dimensions undeclared` in their own basis (units × m³ or × m²). |
 | `initial` | number | Initial value everywhere. |
-| `BENTHIC` | keyword | Optional, any case. Makes the species a bed store: areal (mass per m²), not transported, held in each column's bottom cell. |
+| `BENTHIC` | keyword | Optional, any case. Makes the species a bed store: areal (mass per m² of the column's bed interface, its plan area on a prismatic column), not transported, held in each column's bottom cell. |
 
 Remarks:
 - A species ID must contain only letters, digits, `_` and `-`, must not start with `__hc_`,

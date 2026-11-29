@@ -26,7 +26,7 @@ The registry distinguishes five kinds (`State::SpeciesKind`):
 | --- | --- | --- | --- | --- |
 | Temperature | Always, first, by the component (`__TEMPERATURE__`) | °C | yes | Feeds the equation of state; heat inventory is \f$\rho_0 c_p T V\f$ |
 | Pollutant | `conservative_species` argument (units kg/m³), a `[SPECIES]` deck row without `BENTHIC`, species named by `recorded_inflows` | concentration in the declared units | yes | The ordinary dissolved or suspended constituent |
-| MsxBenthic | A `[SPECIES]` deck row with `BENTHIC`, or a template's benthic receiver | mass per unit plan area (for example g/m²) | no | Held in the bottom cell of each column; see @ref fvq_quality_ref_ch6_settling |
+| MsxBenthic | A `[SPECIES]` deck row with `BENTHIC`, or a template's benthic receiver | mass per unit bed interface area, the plan area on a prismatic column (for example g/m²) | no | Held in the bottom cell of each column; see @ref fvq_quality_ref_ch6_settling |
 | Age | `WaterAgeTemplate` or `fvq_sim_add_age` (C API), id `__AGE__` | days | yes | Not available from a composition document |
 | MsxBulk | Reserved | — | yes | No code path registers it in this version |
 

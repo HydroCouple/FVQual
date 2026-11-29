@@ -824,5 +824,38 @@ TEST(Hypsography, BenthicInventoryRatesRetainArealUnitsAndActOnlyAtBed) {
     ASSERT_TRUE(solver.step(10,message));
     EXPECT_EQ(state.speciesAt(1,0),0);
     EXPECT_NEAR(state.speciesAt(1,1),1,1e-10);
-    EXPECT_NEAR(solver.totalSpeciesMass(1),column.planArea,1e-8);
+    // The store's basis is the 20 m2 bed interface, not the 5000 m2 plan area.
+    EXPECT_NEAR(solver.totalSpeciesMass(1),20,1e-8);
+}
+
+TEST(Hypsography, ABedExchangePairConservesOnATaperedColumn) {
+    // SED BED 0 - k SED and P BED k SED move mass from the store to the water.
+    // The water side reaches the store through the bed interface (A = 20 m2);
+    // with a plan-area store (5000 m2) the store lost 475.8 kg while the water
+    // gained 1.90 kg, and each species' own budget still closed.
+    Column column; ASSERT_NO_FATAL_FAILURE(column.build(2,-4,0));
+    std::string message;
+    ASSERT_TRUE(column.applyCurve({-4,0},{20,100},message));
+    FVQual::State::SpeciesRegistry registry;
+    ASSERT_GE(registry.addTemperature(10,message),0);
+    FVQual::State::SpeciesDefinition water; water.id="P"; water.units="kg/m3";
+    const int p=registry.add(water,message); ASSERT_GE(p,0) << message;
+    FVQual::State::SpeciesDefinition store; store.id="SED"; store.units="kg/m2";
+    store.kind=FVQual::State::SpeciesKind::MsxBenthic; store.initialValue=1;
+    const int sed=registry.add(store,message); ASSERT_GE(sed,0) << message;
+    FVQual::State::StateStore state; state.allocate(column.layered,registry);
+    FVQual::Hydro::InternalModeOptions options;
+    options.neutralViscosity=0; options.backgroundDiffusivity=0;
+    FVQual::Hydro::InternalModeSolver solver;
+    ASSERT_TRUE(solver.initialize(column.layered,state,registry,options,message));
+    ASSERT_TRUE(solver.reactions().addRate("SED","0 - 0.01 * SED",FVQual::Kinetics::RateScope::Bed,message)) << message;
+    ASSERT_TRUE(solver.reactions().addRate("P","0.01 * SED",FVQual::Kinetics::RateScope::Bed,message)) << message;
+    ASSERT_TRUE(solver.reactions().compile(registry,message)) << message;
+    const double water0=solver.totalSpeciesMass(p), store0=solver.totalSpeciesMass(sed);
+    ASSERT_GT(store0,0);
+    ASSERT_TRUE(solver.step(10,message)) << message;
+    const double gained=solver.totalSpeciesMass(p)-water0, lost=store0-solver.totalSpeciesMass(sed);
+    EXPECT_GT(gained,1.8);
+    EXPECT_NEAR(gained,lost,1e-9*store0);
+    EXPECT_NEAR(solver.budget().reactions[size_t(p)]+solver.budget().reactions[size_t(sed)],0,1e-9*store0);
 }

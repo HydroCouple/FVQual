@@ -145,7 +145,8 @@ void SettlingSet::apply(const Mesh::LayeredMesh &mesh, State::StateStore &state,
             {
                 // A settling particle crosses the lower interface or strikes
                 // the projected banks. Store both in the column's aggregate
-                // bed inventory, whose declared areal basis is the plan polygon.
+                // bed inventory, whose areal basis is the bed interface area:
+                // the area through which BED laws exchange with the water.
                 double incoming = 0.0, bedAmount = 0.0;
                 for (int k = 0; k < layers; ++k)
                 {
@@ -163,7 +164,8 @@ void SettlingSet::apply(const Mesh::LayeredMesh &mesh, State::StateStore &state,
                 bedAmount += incoming;
                 delivered += bedAmount;
                 if (receiver >= 0)
-                    state.speciesAt(receiver, mesh.cell(c, layers-1)) += bedAmount / area[static_cast<size_t>(c)];
+                    state.speciesAt(receiver, mesh.cell(c, layers-1)) +=
+                        bedAmount / mesh.interfaceArea()[mesh.interfaceSlot(c, layers)];
                 continue;
             }
 

@@ -105,19 +105,23 @@ smooth profiles that cost is small, and the scheme is first order in the discret
 
 ## 6.5 The benthic store
 
-A benthic species (`SpeciesKind::MsxBenthic`, declared `BENTHIC` in a deck) is mass per unit plan area,
-for example g/m² or kg/m². It is stored in the bottom cell of each column; the values of the other
-cells of that species are unused. It is not transported. Its inventory is
-\f$\sum_c C_{c,L-1}\,A_c\f$ with \f$A_c\f$ the plan area of the column's mesh face.
+A benthic species (`SpeciesKind::MsxBenthic`, declared `BENTHIC` in a deck) is mass per unit area of
+the column's bed interface \f$A_{c,L}\f$, the deepest area of the storage curve, for example g/m² or
+kg/m². On a prismatic column \f$A_{c,L} = A_c\f$, the plan area of the mesh face. It is stored in the
+bottom cell of each column; the values of the other cells of that species are unused. It is not
+transported. Its inventory is \f$\sum_c C_{c,L-1}\,A_{c,L}\f$.
 
-With a receiver, the settling operator adds the column's deposit divided by \f$A_c\f$ to the receiver
-in the bottom cell:
+With a receiver, the settling operator adds the column's deposit divided by \f$A_{c,L}\f$ to the
+receiver in the bottom cell:
 
-\f[ C^{\mathrm{bed}}_{c} \mathrel{+}= \frac{1}{A_c}\Bigl(\sum_k B_k + M_L\Bigr) \ \mathrm{(hypsography)}, \qquad C^{\mathrm{bed}}_{c} \mathrel{+}= w_s\Delta t\,C_{L-1}^{n+1} \ \mathrm{(prism)} . \f]
+\f[ C^{\mathrm{bed}}_{c} \mathrel{+}= \frac{1}{A_{c,L}}\Bigl(\sum_k B_k + M_L\Bigr) \ \mathrm{(hypsography)}, \qquad C^{\mathrm{bed}}_{c} \mathrel{+}= w_s\Delta t\,C_{L-1}^{n+1} \ \mathrm{(prism)} . \f]
 
-Bank interception and bottom deposition enter the same aggregate store, expressed per unit plan
-area; there are no bank-specific sediment compartments, and a bed rate law sees one value per
-column. The water species and its receiver must be on the same mass basis for the ledger to cancel:
+Bank interception and bottom deposition enter the same aggregate store, expressed per unit bed
+interface area; there are no bank-specific sediment compartments, and a bed rate law sees one value
+per column. The bed interface is the area through which a `BED` law on water exchanges with the store
+(Section 6.6), so one area serves both sides. On a storage curve the store's value for a given mass is
+therefore \f$A_c/A_{c,L}\f$ times what a plan-area store would hold: zero- and first-order mass dynamics
+are unaffected, but a law with a threshold on the store's value should be written with that in mind. The water species and its receiver must be on the same mass basis for the ledger to cancel:
 g/m³ settling into g/m², or kg/m³ into kg/m².
 
 Without a receiver the deposited mass leaves the model. It is not hidden: `SettlingSet::deliveredToBed`
@@ -146,13 +150,14 @@ SED  BED  0 - kr * SED
 P    BED  kr * SED
 ```
 
-On a prismatic column this pair conserves exactly. On a column with hypsography it does not, because
-the two sides use different areas: the store's inventory is per unit plan area \f$A_c\f$, while the
-`BED` law on `P` is converted with the area of the bed interface \f$A_L\f$ (the deepest area of the
-storage curve). The water gains \f$k_r\,\mathrm{SED}\,A_L\f$ per second while the store loses
-\f$k_r\,\mathrm{SED}\,A_c\f$. Scaling the water law by \f$A_c/A_L\f$ restores the balance, but that ratio
-differs between columns, so one deck constant can do it only where it is uniform. The same applies to
-any bed exchange written this way; settling itself conserves on both kinds of column (Section 6.4).
+The pair conserves on every column. The `BED` law on `P` is converted with the bed interface area
+\f$A_L\f$, and the store's inventory is per unit of the same area, so the water gains
+\f$k_r\,\mathrm{SED}\,A_L\f$ per second and the store loses the same: the sum
+\f$V_{L-1} C_P + A_L\,\mathrm{SED}\f$ is a linear invariant of the cell's equations, which the
+Runge–Kutta integrators preserve to round-off. With a store per unit plan area, as before, the store
+lost \f$k_r\,\mathrm{SED}\,A_c\f$ instead: in the tapered test column (\f$A_c = 5000\f$ m², \f$A_L = 20\f$ m²,
+\f$k_r = 0.01\f$ s⁻¹, 10 s) 475.8 kg against the water's 1.90 kg, while each species' own ledger still
+closed.
 
 ## 6.7 Order of operations and accounting
 
@@ -172,7 +177,6 @@ operator in `StepProfile.settling`.
 - **No resuspension operator.** Bed-to-water exchange must be written as rate laws (Section 6.6).
 - **One aggregate store per column** regardless of where along the banks material lands, and bed
   rate laws see only the deepest interface area, not the sloped bank contact.
-- **Bed exchange written as rate-law pairs does not conserve on hypsographic columns** (Section 6.6).
 - **A store needs the bottom cell.** The store's value lives in the bed layer's cell; reading the other
   cells of a benthic species gives meaningless zeros.
 
@@ -188,7 +192,8 @@ operator in `StepProfile.settling`.
 | `Settling.MaterialMovesDownwardAndNotUpward`, `Settling.ASpeciesWithNoVelocityDoesNotMove`, `Settling.MisconfigurationIsRefused` | Direction, inertness of dissolved species, and the refusals of Section 6.2 |
 | `SettlingSolver.SettlingRunsInTheStepAndKeepsTheBudgetClosed` | Through the solver, with the ledger closed |
 | `Hypsography.SettlingAccountsForProjectedBanksAndTheBottom` (`tests/test_hypsography.cpp`) | The tapered two-layer example of Section 6.4.2 to 10⁻¹², with and without a receiver |
-| `Hypsography.BenthicInventoryRatesRetainArealUnitsAndActOnlyAtBed` | A benthic rate acts only in the bed cell and keeps areal units |
+| `Hypsography.BenthicInventoryRatesRetainArealUnitsAndActOnlyAtBed` | A benthic rate acts only in the bed cell and keeps areal units; the inventory is its value times the 20 m² bed interface |
+| `Hypsography.ABedExchangePairConservesOnATaperedColumn` | The release pair of Section 6.6 on the tapered column: the water's gain equals the store's loss to 10⁻⁹ of the store, and the two reaction terms sum to zero |
 | `ReservoirOperations.HeatTermsAndSettlingBedBasisCloseWithScheduledWeatherAndReactions` (`tests/test_operations.cpp`) | From a composition, `budget_particles_settling` + `budget_sediment_settling` = 0 to 10⁻¹² and both residuals close |
 
 ## 6.10 Source map
