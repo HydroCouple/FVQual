@@ -133,3 +133,24 @@ TEST(ReservoirOperations, ConfigurationRefusalsNameTheCause) {
         {"schedule",J::array({{{"time_s",0},{"specific_discharge_m2_s",.001}},{{"time_s",10},{"specific_discharge_m2_s",-.001}}})}}}),"an inflow's specific discharge is positive into the domain");
     refuse("meteorology",J{{"values",{{"air_temperature_c",19}}},{"records",J::array()}},"meteorology records are empty");
 }
+TEST(ReservoirOperations, AnInflowWithoutATemperatureIsRefused) {
+    // Water that can enter needs its temperature: without one it entered at a 10 °C placeholder. Water that
+    // only leaves does not, and a schedule may carry the temperature instead of the row.
+    FVQualComponent c("inflows"); set(c,"geometry_counts",{2,1}); set(c,"geometry_values",{20.,10.,5.,10.,1.,2.});
+    c.initialize(); ASSERT_EQ(c.status(),CS::Initialized); std::string message;
+    auto refuse = [&](const char *id, const J &rows, const std::string &text) {
+        message.clear(); EXPECT_FALSE(argument(c,id)->initialize(wrap(id,rows).dump(),AT::JSON,message)) << id;
+        EXPECT_NE(message.find(text),std::string::npos) << id << ": " << message;
+    };
+    auto accept = [&](const char *id, const J &rows) {
+        message.clear(); EXPECT_TRUE(argument(c,id)->initialize(wrap(id,rows).dump(),AT::JSON,message)) << id << ": " << message;
+    };
+    refuse("sources",J::array({{{"id","creek"},{"column",0},{"discharge_m3_s",.02}}}),"source 'creek' can add water, so it needs temperature_c");
+    refuse("sources",J::array({{{"id","swing"},{"column",0},{"discharge_m3_s",-1.},
+        {"schedule",J::array({{{"time_s",0},{"discharge_m3_s",-1.}},{{"time_s",10},{"discharge_m3_s",1.}}})}}}),"source 'swing' can add water");
+    refuse("structures",J::array({{{"id","lift"},{"column",1},{"type","pump"},{"capacity_m3_s",.1},{"placement","uniform"}}}),"pump 'lift' adds water, so it needs temperature_c");
+    accept("sources",J::array({{{"id","draw"},{"column",0},{"discharge_m3_s",-.01}}}));
+    accept("sources",J::array({{{"id","creek"},{"column",0},{"discharge_m3_s",.02},
+        {"schedule",J::array({{{"time_s",0},{"temperature_c",12.}},{{"time_s",10},{"temperature_c",14.}}})}}}));
+    accept("structures",J::array({{{"id","drain"},{"column",1},{"type","pump"},{"capacity_m3_s",-.001},{"placement","uniform"}}}));
+}

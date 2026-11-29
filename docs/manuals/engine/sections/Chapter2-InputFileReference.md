@@ -2647,14 +2647,16 @@ Parameters:
 | `elevation_m` | number | m | 0 | finite | for `elevation`, `selective-withdrawal` | Inlet or outlet elevation. |
 | `width_m` | number | m | 0 | ≥ 0 | no | Outlet width for `selective-withdrawal`; 0 is a point sink. |
 | `withdrawal_angle_rad` | number | rad | π | > 0 | no | Horizontal angle the outlet draws from, for `selective-withdrawal`. |
-| `temperature_c` | number | °C | 10 | finite | no | Inflow temperature. Ignored for a withdrawal. |
+| `temperature_c` | number | °C | | finite | when the source can add water | Inflow temperature, in the row or in every schedule record. Ignored for a withdrawal. |
 | `concentrations` | object | species units | 0 for every species | finite, ≥ 0, transported species | no | Inflow concentrations, by species ID. Ignored for a withdrawal. |
 | `schedule` | array | | | | no | Controls: `discharge_m3_s`, `temperature_c`, `concentrations`. |
 
 Remarks:
-- **Defaults differ from open boundaries.** A source inflow without `temperature_c` enters at
-  10 °C, and every species not listed enters at 0. An open boundary without them enters at the
-  ambient values (@ref fvq_engine_ch2_ob).
+- **Defaults differ from open boundaries.** A source that can add water (a positive
+  `discharge_m3_s`, `density-matched` placement, or a schedule that turns the discharge positive)
+  must give `temperature_c`, in the row or in every schedule record; otherwise configuration stops
+  with `source '<id>' can add water, so it needs temperature_c`. Every species not listed enters at 0. An open boundary without them enters
+  at the ambient values (@ref fvq_engine_ch2_ob).
 - A schedule may change the sign of `discharge_m3_s` for `uniform`, `surface`, `bed` and `elevation`
   placements: the same source can switch between inflow and withdrawal.
 - Concentration values are in the units the species was declared with (`kg/m3` for
@@ -2703,7 +2705,7 @@ Messages:
 `selective withdrawal describes an outflow; use "density-matched" placement for an inflow that finds its own level`;
 `density-matched placement describes an inflow; use "selective-withdrawal" placement for an outflow`;
 `source discharge must be finite`; `invalid withdrawal width/angle`;
-`scheduled discharge contradicts placement`; `unknown placement: <name>`;
+`scheduled discharge contradicts placement`; `source '<id>' can add water, so it needs temperature_c`; `unknown placement: <name>`;
 `unregistered concentration: <id>`; `inflow concentrations must be transported species`;
 `concentrations must be finite and nonnegative`;
 `concentrations require a species/value object in registered units`; and at run time
@@ -2750,7 +2752,7 @@ Parameters:
 | `start_elevation_m`, `stop_elevation_m` | number | m | absent | stop ≤ start; both or neither | all | Level control with a deadband. |
 | `placement` | string | | `selective-withdrawal` | an outflow placement (2.5.1) | all | Vertical placement of the released water. A pump with positive capacity uses `density-matched` instead of `selective-withdrawal`. |
 | `outlet_width_m` | number | m | 0 | ≥ 0 | all | Outlet width for selective withdrawal. |
-| `temperature_c` | number | °C | 10 | finite | pump with positive capacity | Temperature of the pumped inflow. |
+| `temperature_c` | number | °C | | finite | pump with positive capacity | Temperature of the pumped inflow. A structure's schedule cannot set it. |
 | `concentrations` | object | species units | 0 | ≥ 0, transported | pump with positive capacity | Composition of the pumped inflow. |
 | `schedule` | array | | | | | Controls: `opening` (0 to 1), `tailwater_elevation_m`, `scheduled_discharge_m3_s` (≥ 0). |
 
@@ -2808,7 +2810,8 @@ The return pump adds 0.1 m³/s × 120 s = 12 m³ at 14 °C, which is 12 × 14 ×
 Messages:
 `unknown structure type`; `structure column index must be non-negative`;
 `a weir needs a positive crest length`; `an orifice or pipe needs a positive flow area`;
-`a pump needs a non-zero capacity`; `a structure's start and stop elevations must be given together`;
+`a pump needs a non-zero capacity`; `pump '<id>' adds water, so it needs temperature_c`;
+`a structure's start and stop elevations must be given together`;
 `the stop elevation must not exceed the start elevation, or the deadband is inverted and the structure would chatter`;
 `outlet width must be nonnegative`; `opening must be in [0,1]` (static or scheduled);
 `scheduled magnitude/concentration must be nonnegative`; and at run time

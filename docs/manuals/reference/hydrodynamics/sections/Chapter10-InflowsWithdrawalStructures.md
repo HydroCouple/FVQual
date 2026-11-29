@@ -63,8 +63,8 @@ inflow cannot be given a negative discharge", "scheduled discharge contradicts p
 of the inflows placed in it, \f$\sum_s Q_s \phi_{s,k} c_s / \sum_s Q_s \phi_{s,k}\f$ over inflows, and
 each withdrawal removes \f$Q_s \phi_{s,k}\f$ at the cell's ambient value. Inflow and withdrawal loads
 are booked separately, so a cell with an inflow and an equal withdrawal (zero net water) still
-exchanges its inventory. The source temperature (`temperature_c`, default 10 °C) is both the
-temperature the water carries and the value that sets its density for placement.
+exchanges its inventory. The source temperature (`temperature_c`, required for an inflow) is both
+the temperature the water carries and the value that sets its density for placement.
 
 **When placement is computed.** Every step, at stage 4 of §1.4 against the density at the start of the
 step, and again at stage 13 when structures or open boundaries have restated their discharges. A

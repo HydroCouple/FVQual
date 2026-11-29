@@ -210,7 +210,7 @@ What a source carries:
 
 | Origin | Concentration it brings | Temperature it brings |
 | --- | --- | --- |
-| Operations source or structure | `concentrations` (species/value object in registered units; species not listed carry 0) | `temperature_c`, default 10 °C |
+| Operations source or structure | `concentrations` (species/value object in registered units; species not listed carry 0) | `temperature_c`, required for water that enters |
 | Scheduled source values | the `schedule` record's `concentrations`, `temperature_c` | same |
 | Open boundary, inflowing | `concentrations` / `temperature_c` if given, else the placement-weighted ambient value of the receiving cells | same rule |
 | Open boundary, outflowing | ambient (it is a withdrawal, placed uniformly over the column) | ambient |
@@ -351,7 +351,7 @@ disproportionate weight; read `inventory_<id>` for totals and the cell items for
   diffusivity.
 - **No dry cells.** Every column must stay wet.
 - **Convexity of the upwind step** is ensured by the time-step limits, not checked per cell.
-- **Sources without stated concentrations** carry zero of every species and 10 °C.
+- **Sources without stated concentrations** carry zero of every species.
 
 ## 5.15 Verification
 

@@ -152,8 +152,9 @@ attributes the seasonal heat content to advection, diffusion and surface exchang
 
 Water entering the domain brings its own temperature and water leaving takes the local one:
 
-- **Sources and structures** carry `temperature_c`, which defaults to **10 °C** when omitted; a
-  tributary without a stated temperature enters at 10 °C, not at the reservoir's temperature.
+- **Sources and structures** carry `temperature_c`. A source that can add water, or a pump that
+  pumps water in, must state it: configuration refuses one without it rather than assume a
+  temperature.
 - **Withdrawals** (negative discharges) leave at the placement-weighted temperature of the cells they
   draw from.
 - **Open boundaries** carry `temperature_c` when given and otherwise the placement-weighted ambient
@@ -268,7 +269,6 @@ The same experiment is available from C as `fvq_column_create` (JSON keys `layer
 - **Constant \f$\rho_0 c_p\f$.** Heat capacity uses the reference density and a constant specific heat.
 - **Explicit surface flux, applied after diffusion** (Section 4.3); its monotonicity bound is in
   @ref fvq_quality_ref_ch2_surface_heat "Section 2.7".
-- **Sources without `temperature_c` enter at 10 °C.**
 - **The thermal column** is a single closed column with equal layers and a linear taper; it does not
   represent horizontal exchange.
 

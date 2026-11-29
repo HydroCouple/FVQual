@@ -174,7 +174,7 @@ TEST(SeriesFiles, LinearSchedulesIntegrateTheRampAndStepSchedulesHold) {
     for (const bool linear : {true, false}) {
         FVQualComponent c(linear ? "linear" : "step");
         set(c, "geometry_counts", {1, 1}); set(c, "geometry_values", {10., 10., 5., 10., 1., 1.}); set(c, "maximum_time_step_s", {0.05});
-        set(c, "sources", wrap("sources", J::array({{{"id", "in"}, {"column", 0}, {"schedule", {{"interpolation", linear ? "linear" : "step"},
+        set(c, "sources", wrap("sources", J::array({{{"id", "in"}, {"column", 0}, {"temperature_c", 10.}, {"schedule", {{"interpolation", linear ? "linear" : "step"},
             {"records", J::array({{{"time_s", 0}, {"discharge_m3_s", 1.}}, {{"time_s", 1}, {"discharge_m3_s", 2.}}})}}}}})));
         runToDone(c);
         if (linear) EXPECT_NEAR(ledger(c, "budget_water_source_in"), 1.5, 0.05); else EXPECT_NEAR(ledger(c, "budget_water_source_in"), 1.0, 1e-12);

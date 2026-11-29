@@ -206,6 +206,16 @@ bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::Horizont
             schedule(row, {{"discharge_m3_s", K::SourceDischarge}}, i, controls, registry, true);
             for (const auto &c : controls) if (c.kind == K::SourceDischarge && c.index == i)
                 for (double q : c.values) require((source.placement != Placement::SelectiveWithdrawal || q <= 0) && (source.placement != Placement::DensityMatched || q >= 0), "scheduled discharge contradicts placement");
+            // An inflow's temperature is boundary data: without one, the water would enter at the
+            // 10 °C placeholder, which sets both its plunge depth and the heat it carries in.
+            if (registry.temperatureIndex() >= 0 && !row.contains("temperature_c")) {
+                bool adds = source.discharge > 0 || source.placement == Placement::DensityMatched, scheduledTemperature = false;
+                for (const auto &c : controls) if (c.index == i) {
+                    if (c.kind == K::SourceDischarge) for (double q : c.values) adds = adds || q > 0;
+                    if (c.kind == K::SourceValue && c.species == registry.temperatureIndex()) scheduledTemperature = true;
+                }
+                require(!adds || scheduledTemperature, "source '" + source.id + "' can add water, so it needs temperature_c");
+            }
         }
         for (const auto &row : rows("structures")) {
             keys(row, {"id", "type", "column", "crest_elevation_m", "coefficient", "width_m", "area_m2", "opening", "tailwater_elevation_m", "capacity_m3_s", "scheduled_discharge_m3_s", "start_elevation_m", "stop_elevation_m", "placement", "outlet_width_m", "temperature_c", "concentrations", "schedule"});
@@ -223,6 +233,10 @@ bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::Horizont
             s.placement = placement(row, "placement", Placement::SelectiveWithdrawal); s.outletWidth = number(row, "outlet_width_m", 0);
             require(s.outletWidth >= 0, "outlet width must be nonnegative");
             s.temperature = number(row, "temperature_c", 10); s.concentration = concentrations(row, registry);
+            // A positive-capacity pump is the one structure that adds water (StructureSet::add); its
+            // schedule cannot carry a temperature, so the row must.
+            require(registry.temperatureIndex() < 0 || s.type != StructureType::Pump || !(s.capacity > 0) || row.contains("temperature_c"),
+                    "pump '" + s.id + "' adds water, so it needs temperature_c");
             int i = structures.add(s, sources, message); require(i >= 0, message); structureIds[s.id] = i;
             schedule(row, {{"opening", K::StructureOpening}, {"tailwater_elevation_m", K::StructureTailwater}, {"scheduled_discharge_m3_s", K::StructureDemand}}, i, controls, registry);
         }
