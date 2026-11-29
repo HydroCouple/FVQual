@@ -1074,7 +1074,8 @@ Every function that allocates runs its body through `FVQual::CApi::guard`, which
 | --- | --- | --- | --- |
 | `out of memory` | `FVQ_ERR_ALLOCATION` | `src/capi/capi_internal.hpp`, `guard` | An allocation failed inside the call, usually for a large mesh, layer count or trace. Reduce the problem size or the trace step limit. |
 | `unknown error` | `FVQ_ERR_INTERNAL` | `src/capi/capi_internal.hpp`, `guard` | Something that is not a `std::exception` was thrown. No input causes this by design; report it with the call sequence. |
-| `<exception text>` | `FVQ_ERR_INTERNAL` | `src/capi/capi_internal.hpp`, `guard` | A `std::exception` other than `std::bad_alloc` escaped the body. The most common source is the JSON library: malformed text passed to `fvq_sim_configure_json()`, or a `reaction_deck` member that is not a string, arrives as `[json.exception.parse_error.101] ...` or `[json.exception.type_error.302] ...` with this code although it is an input error. Fix the JSON. |
+| `<exception text>` | `FVQ_ERR_INTERNAL` | `src/capi/capi_internal.hpp`, `guard` | A `std::exception` other than `std::bad_alloc` escaped the body. A `reaction_deck` member of `fvq_sim_configure_json()` that is not a string still arrives as `[json.exception.type_error.302] ...` with this code although it is an input error; malformed JSON text is `FVQ_ERR_INVALID_ARGUMENT` (below). |
+| `configuration JSON does not parse: <library text>` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_sim.cpp`, `fvq_sim_configure_json` | The JSON text is malformed; the library's text says where. Fix the JSON. |
 
 Engine messages pass through these functions unchanged, with the status shown:
 
@@ -1084,8 +1085,8 @@ Engine messages pass through these functions unchanged, with the status shown:
 | `fvq_mesh_read_ugrid`, `fvq_mesh_read_package` | the SDK's UGRID and mesh-package readers | `FVQ_ERR_FILE` |
 | `fvq_sigma_validate` | sigma resolution (@ref fvq_engine_msg_mesh "A.8") | `FVQ_ERR_SIGMA` |
 | `fvq_sim_add_species`, `fvq_sim_add_temperature`, `fvq_sim_add_age` | species registry (@ref fvq_engine_msg_transport "A.7") | `FVQ_ERR_SPECIES` |
-| `fvq_sim_initialize` | layered mesh build (@ref fvq_engine_msg_mesh "A.8") | `FVQ_ERR_DRY_COLUMN` when the text contains `bed`, else `FVQ_ERR_MESH` |
-| `fvq_sim_initialize` | solver initialization (@ref fvq_engine_msg_hydro "A.9") | `FVQ_ERR_DRY_COLUMN` when the text contains `dry`, else `FVQ_ERR_INVALID_ARGUMENT` |
+| `fvq_sim_initialize` | layered mesh build (@ref fvq_engine_msg_mesh "A.8") | `FVQ_ERR_MESH`; a surface at or below a column's bed is found before the build and returned as `FVQ_ERR_DRY_COLUMN` with `column <c> has its surface at or below its bed; every column must be wet` |
+| `fvq_sim_initialize` | solver initialization (@ref fvq_engine_msg_hydro "A.9") | `FVQ_ERR_DRY_COLUMN` for the solver's `column <c> is dry; …`, else `FVQ_ERR_INVALID_ARGUMENT` |
 | `fvq_sim_initialize`, `fvq_sim_configure_json` | mesh roughness, operations configuration (@ref fvq_engine_msg_operations "A.5") | `FVQ_ERR_INVALID_ARGUMENT` |
 | `fvq_sim_initialize`, `fvq_sim_configure_json` | reaction deck parse, species registration, configuration and compilation (@ref fvq_engine_msg_kinetics "A.6") | `FVQ_ERR_SPECIES` |
 | `fvq_sim_step`, `fvq_sim_advance` | solver step (@ref fvq_engine_msg_hydro "A.9") | `FVQ_ERR_INVALID_ARGUMENT` |
@@ -1104,13 +1105,14 @@ Engine messages pass through these functions unchanged, with the status shown:
 | `unrecognized sigma distribution` | `FVQ_ERR_SIGMA` | `src/capi/capi_engine.cpp`, `FVQual::CApi::toNative` | `distribution` is not `FVQ_SIGMA_UNIFORM`, `FVQ_SIGMA_STRETCHED` or `FVQ_SIGMA_EXPLICIT`. Raised by `fvq_sigma_validate()` and `fvq_sim_create()`. Set one of the three. |
 | `explicit layering needs at least two interfaces` | `FVQ_ERR_SIGMA` | `src/capi/capi_engine.cpp`, `FVQual::CApi::toNative` | `distribution` is `FVQ_SIGMA_EXPLICIT` and `interfaces` is NULL or `interfaceCount` is below 2. Supply the normalized interfaces from 0 (surface) to 1 (bed). |
 
-`fvq_sim_create()` checks only the translation above. A specification that translates but does not resolve (for example `layerCount` 0) is accepted there and fails at `fvq_sim_initialize()` with the sigma message under `FVQ_ERR_MESH`; call `fvq_sigma_validate()` first to get `FVQ_ERR_SIGMA` instead.
+`fvq_sim_create()` checks the translation above, and refuses a uniform or stretched specification with `layerCount` below 1 as `FVQ_ERR_SIGMA` (`layer count must be at least 1`). A specification that translates but does not resolve otherwise fails at `fvq_sim_initialize()` with the sigma message under `FVQ_ERR_MESH`; call `fvq_sigma_validate()` first to get `FVQ_ERR_SIGMA` instead.
 
 ### A.12.4 Meshes
 
 | Message | Status | Raised by | Cause and fix |
 | --- | --- | --- | --- |
 | `mesh arrays and output must not be null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_mesh.cpp`, `fvq_mesh_create` | `nodeX`, `nodeY`, `faceOffsets`, `faceNodes` or `out` is NULL (`nodeZ` may be NULL). Pass every required array. |
+| `face offsets must start at 0`, `face offsets must not decrease (face <f>)` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_mesh.cpp`, `fvq_mesh_create` | `faceOffsets` is not a CSR offset array; `faceOffsets[faceCount]` is the length of `faceNodes`, so it is checked before `faceNodes` is read. |
 | `a mesh needs at least one face` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_mesh.cpp`, `fvq_mesh_create` | `nodeCount` is below 3 or `faceCount` is below 1. The same text covers both. Supply at least three nodes and one face. |
 | `output handle is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_mesh.cpp`, `fvq_mesh_create_channel` | `out` is NULL. |
 | `channel needs at least one column and positive extents` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_mesh.cpp`, `fvq_mesh_create_channel` | `columns` is below 1, or `length` or `width` is not positive (NaN counts as not positive). |
@@ -1129,7 +1131,7 @@ Engine messages pass through these functions unchanged, with the status shown:
 Calls that need the simulation in a given state compose their message from the operation name and the state, in `requireState`:
 
 - `<operation> requires an initialized simulation` (`FVQ_ERR_LIFECYCLE`): the call needs `fvq_sim_initialize()` to have succeeded first. `<operation>` is `reading scalar state` (`fvq_sim_scalar_snapshot`), `reading a budget` (`fvq_sim_budget_value`), `step` (`fvq_sim_step`) or `advance` (`fvq_sim_advance`).
-- `<operation> must be called before initialize` (`FVQ_ERR_LIFECYCLE`): the call configures the simulation and is refused once it is initialized. `<operation>` is `configuring operations` (`fvq_sim_configure_json`), `adding a species` (`fvq_sim_add_species`), `adding temperature` (`fvq_sim_add_temperature`), `adding water age` (`fvq_sim_add_age`), `setting the initial surface` (`fvq_sim_set_initial_surface`) or `initialize` (`fvq_sim_initialize`). A second `fvq_sim_initialize()` therefore reads `initialize must be called before initialize`: the simulation is already initialized; create a new one to start over.
+- `<operation> must be called before initialize` (`FVQ_ERR_LIFECYCLE`): the call configures the simulation and is refused once it is initialized. `<operation>` is `configuring operations` (`fvq_sim_configure_json`), `adding a species` (`fvq_sim_add_species`), `adding temperature` (`fvq_sim_add_temperature`), `adding water age` (`fvq_sim_add_age`), `setting the initial surface` (`fvq_sim_set_initial_surface`) The message adds `, and the simulation is already initialized`. A second `fvq_sim_initialize()` reads `the simulation is already initialized`; create a new simulation to start over.
 
 | Message | Status | Raised by | Cause and fix |
 | --- | --- | --- | --- |
@@ -1204,8 +1206,8 @@ Calls that need the simulation in a given state compose their message from the o
 | `reactive recording requires initialized simulation and limit 1..10000` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_sim_begin_reactive_trace` | The handle is NULL, the simulation is not initialized, or `limit` is outside 1 to 10000 steps. |
 | `initialized simulation required` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `src/capi/capi_differentiation.cpp`; `fvq_sim_end_reactive_trace`, `fvq_sim_end_scalar_trace` | The handle is NULL or the simulation is not initialized. |
 | `begin reactive recording before capture` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_sim_capture_reactive_trace` | The handle or `out` is NULL, the simulation is not initialized, or no reactive trace has been started. Call `fvq_sim_begin_reactive_trace()`, step, then capture. |
-| `reactive trace is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `trace`, `fvq_reactive_trace_metadata` | The trace handle is NULL (`fvq_reactive_trace_metadata` returns NULL and sets only the detail). |
-| `reactive size output is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_reactive_trace_size` | `out` is NULL. |
+| `reactive trace is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_reactive.cpp`, `trace`, `fvq_reactive_trace_metadata` | The trace handle is NULL (`fvq_reactive_trace_metadata` returns NULL and sets only the detail). |
+| `reactive size output is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_reactive_trace_size` | `out` is NULL. |
 | `reactive trace array is null or has the wrong length` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `array` | An array length differs from the trace, or a nonempty array is NULL: initial states need cells times traced species, parameters the constant count, state histories the initial size times steps plus one, and `times` steps plus one. Read the sizes with `fvq_reactive_trace_size()`. |
 | `peak tape node output is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_reactive_trace_vjp` | `peak` is NULL. |
 | `initialized simulation and constant name required` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_reactive.cpp`, `fvq_sim_set_reaction_constant` | The handle or `name` is NULL, or the simulation is not initialized. The reaction network's refusal of an unknown name or a nonfinite value passes through with the same code. |
@@ -1216,10 +1218,10 @@ Calls that need the simulation in a given state compose their message from the o
 | --- | --- | --- | --- |
 | `scalar recording requires initialized simulation and step limit 1..10000` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_sim_begin_scalar_trace` | The handle is NULL, the simulation is not initialized, or `limit` is outside 1 to 10000. |
 | `begin scalar recording before capturing an owned trace` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_sim_capture_scalar_trace` | The handle or `out` is NULL, the simulation is not initialized, or no scalar trace has been started. |
-| `scalar trace is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `trajectory` | The trace handle passed to `fvq_scalar_trace_size`, `_baseline`, `_evaluate`, `_jvp` or `_vjp` is NULL. |
-| `trace size output is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_scalar_trace_size` | `out` is NULL. |
+| `scalar trace is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `trajectory` | The trace handle passed to `fvq_scalar_trace_size`, `_baseline`, `_evaluate`, `_jvp` or `_vjp` is NULL. |
+| `trace size output is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_scalar_trace_size` | `out` is NULL. |
 | `scalar trace array is null or has the wrong length` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `array` | An array length differs from the trace, or a nonempty array is NULL: `initial` needs the cell count, `sources` the source count, states the cell count times steps plus one, and `times` steps plus one. Read the sizes with `fvq_scalar_trace_size()`. |
-| `diffusion cotangent output is null` | `FVQ_ERR_INVALID_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_scalar_trace_vjp` | `scale` is NULL. |
+| `diffusion cotangent output is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_scalar_trace_vjp` | `scale` is NULL. |
 | `invalid trace source index` | `FVQ_ERR_INVALID_ARGUMENT` (detail only; returns NULL) | `src/capi/capi_differentiation.cpp`, `fvq_scalar_trace_source_id` | The handle is NULL or `source` is outside 0 to the source count minus one. |
 | `kernel input/output is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_kernel_value` | `x` or `value` is NULL. |
 | `kernel direction/output is null` | `FVQ_ERR_NULL_ARGUMENT` | `src/capi/capi_differentiation.cpp`, `fvq_kernel_jvp` | `x`, `direction` or `product` is NULL. |

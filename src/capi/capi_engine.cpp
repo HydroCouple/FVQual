@@ -62,6 +62,13 @@ bool toNative(const FVQ_SigmaSpec &spec, FVQual::Mesh::SigmaSpec &out,
     }
 
     out.layerCount        = spec.layerCount;
+    // Uniform and stretched sigma need their layer count; explicit sigma takes
+    // it from its interfaces. Refused here rather than as a mesh error later.
+    if (spec.distribution != FVQ_SIGMA_EXPLICIT && spec.layerCount < 1)
+    {
+        message = "layer count must be at least 1";
+        return false;
+    }
     out.theta             = spec.theta;
     out.b                 = spec.blend;
     out.minLayerThickness = spec.minLayerThickness;

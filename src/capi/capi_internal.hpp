@@ -21,8 +21,9 @@
 #include "fvqual/state/speciesregistry.h"
 #include "fvqual/state/statestore.h"
 
-#include <string>
 #include <map>
+#include <stdexcept>
+#include <string>
 #include "fvqual/coupling/intervaltransfer.h"
 #include "hydrocouplesdk/io/meshpackage.h"
 #include <optional>
@@ -61,6 +62,16 @@ bool toNative(const FVQ_SigmaSpec &spec, FVQual::Mesh::SigmaSpec &out,
 void toNative(const FVQ_Options &options, FVQual::Hydro::InternalModeOptions &out);
 
 /*!
+ * \brief Thrown for a null handle or output pointer; reported as
+ *        FVQ_ERR_NULL_ARGUMENT, as the entry points that test pointers
+ *        directly report it.
+ */
+struct NullArgument : std::invalid_argument
+{
+    using std::invalid_argument::invalid_argument;
+};
+
+/*!
  * \brief Guards a C API body against exceptions escaping into C.
  *
  * An exception crossing the C boundary is undefined behaviour, so every entry
@@ -76,6 +87,10 @@ FVQ_ErrorCode guard(Body &&body)
     catch (const std::bad_alloc &)
     {
         return fail(FVQ_ERR_ALLOCATION, "out of memory");
+    }
+    catch (const NullArgument &error)
+    {
+        return fail(FVQ_ERR_NULL_ARGUMENT, error.what());
     }
     catch (const std::exception &error)
     {

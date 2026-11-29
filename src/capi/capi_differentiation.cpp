@@ -15,7 +15,7 @@ void array(const void *p,int64_t count,size_t expected) {
         throw std::invalid_argument("scalar trace array is null or has the wrong length");
 }
 const FVQual::Transport::ScalarTrajectory &trajectory(const FVQ_ScalarTrace *t) {
-    if (!t) throw std::invalid_argument("scalar trace is null");return t->trajectory;
+    if (!t) throw FVQual::CApi::NullArgument("scalar trace is null");return t->trajectory;
 }
 void dimensions(const FVQ_ScalarTrace *t,const void *initial,int64_t cells,
     const void *sources,int64_t sourceCount,const void *states,int64_t stateCount) {
@@ -67,6 +67,7 @@ Evaluation evaluate(FVQ_Kernel kind, const double *x, int n) {
 template<class F> FVQ_ErrorCode checked(F f) {
     return FVQual::CApi::guard([&]() -> FVQ_ErrorCode {
         try { f(); return FVQual::CApi::succeed(); }
+        catch (const FVQual::CApi::NullArgument &e) { return FVQual::CApi::fail(FVQ_ERR_NULL_ARGUMENT, e.what()); }
         catch (const std::invalid_argument &e) { return FVQual::CApi::fail(FVQ_ERR_INVALID_ARGUMENT, e.what()); }
     });
 }
@@ -99,7 +100,7 @@ FVQ_ErrorCode fvq_sim_capture_scalar_trace(const FVQ_Simulation *s,FVQ_ScalarTra
 void fvq_scalar_trace_destroy(FVQ_ScalarTrace *t) { delete t; }
 FVQ_ErrorCode fvq_scalar_trace_size(const FVQ_ScalarTrace *t,FVQ_TraceSize *out) {
     return checked([&] {
-        const auto &r=trajectory(t);if (!out) throw std::invalid_argument("trace size output is null");
+        const auto &r=trajectory(t);if (!out) throw FVQual::CApi::NullArgument("trace size output is null");
         *out={static_cast<int64_t>(r.initial.size()),static_cast<int64_t>(r.count),
             static_cast<int64_t>(t->ids.size()),static_cast<int64_t>(r.bytes())};
     });
@@ -148,7 +149,7 @@ FVQ_ErrorCode fvq_scalar_trace_vjp(const FVQ_ScalarTrace *t,const double *states
     double *initial,int64_t cells,double *sources,int64_t sourceCount,double *scale) {
     return checked([&] {
         dimensions(t,initial,cells,sources,sourceCount,states,stateCount);
-        if (!scale) throw std::invalid_argument("diffusion cotangent output is null");
+        if (!scale) throw FVQual::CApi::NullArgument("diffusion cotangent output is null");
         const auto result=t->trajectory.vjp({states,static_cast<size_t>(stateCount)});
         std::copy(result.initial.begin(),result.initial.end(),initial);
         std::copy(result.sources.begin(),result.sources.end(),sources);*scale=result.diffusionMultiplier;

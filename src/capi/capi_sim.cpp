@@ -27,10 +27,13 @@ FVQ_ErrorCode requireState(const FVQ_Simulation *sim, bool wantInitialized,
 
     if (sim->initialized != wantInitialized)
     {
+        if (wantInitialized)
+            return fail(FVQ_ERR_LIFECYCLE, std::string(what) + " requires an initialized simulation");
         return fail(FVQ_ERR_LIFECYCLE,
-                    std::string(what) + (wantInitialized
-                                             ? " requires an initialized simulation"
-                                             : " must be called before initialize"));
+                    std::string(what) == "initialize"
+                        ? std::string("the simulation is already initialized")
+                        : std::string(what) + " must be called before initialize, and the "
+                                              "simulation is already initialized");
     }
 
     return FVQ_OK;
@@ -65,7 +68,11 @@ FVQ_ErrorCode fvq_sim_configure_json(FVQ_Simulation *sim, const char *json)
         if (status != FVQ_OK) return status;
         if (!json) return fail(FVQ_ERR_NULL_ARGUMENT, "configuration JSON is required");
         if (sim->reactionDeck) return fail(FVQ_ERR_LIFECYCLE, "reaction species already registered; configure the reaction deck once");
-        auto config = nlohmann::json::parse(json);
+        nlohmann::json config;
+        try { config = nlohmann::json::parse(json); }
+        catch (const nlohmann::json::exception &e) {
+            return fail(FVQ_ERR_INVALID_ARGUMENT, std::string("configuration JSON does not parse: ") + e.what());
+        }
         auto registry = sim->registry;
         std::optional<FVQual::Kinetics::ReactionFile> deck;
         std::string message;
@@ -260,21 +267,24 @@ FVQ_ErrorCode fvq_sim_initialize(FVQ_Simulation *sim)
         std::string message;
 
         sim->solver.reset();
+        // A surface at or below the bed is worth its own code, so a binding can
+        // say "dry column" rather than "mesh error"; test it directly rather
+        // than by matching words in the mesh's message.
+        const std::vector<double> &bed = sim->horizontal.faceBed();
+        for (size_t c = 0; c < sim->initialSurface.size() && c < bed.size(); ++c)
+            if (!(sim->initialSurface[c] > bed[c]))
+                return fail(FVQ_ERR_DRY_COLUMN,
+                            "column " + std::to_string(c) + " has its surface at or below its bed; "
+                            "every column must be wet");
         if (!sim->layered.build(sim->horizontal, sim->sigma, sim->initialSurface, message))
-        {
-            // A surface at or below the bed is the common cause, and it is
-            // worth its own code so a binding can say "dry column" rather than
-            // "mesh error".
-            const bool dry = message.find("bed") != std::string::npos;
-            return fail(dry ? FVQ_ERR_DRY_COLUMN : FVQ_ERR_MESH, message);
-        }
+            return fail(FVQ_ERR_MESH, message);
 
         sim->state.allocate(sim->layered, sim->registry);
 
         if (!sim->solver.initialize(sim->layered, sim->state, sim->registry, sim->options,
                                     message))
         {
-            const bool dry = message.find("dry") != std::string::npos;
+            const bool dry = message.find(" is dry; ") != std::string::npos;
             return fail(dry ? FVQ_ERR_DRY_COLUMN : FVQ_ERR_INVALID_ARGUMENT, message);
         }
 

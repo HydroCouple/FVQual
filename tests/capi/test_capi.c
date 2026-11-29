@@ -18,10 +18,14 @@
 #include "fvqual/capi/fvqual_sigma.h"
 #include "fvqual/capi/fvqual_sim.h"
 #include "fvqual/capi/fvqual_coupling.h"
+#include "fvqual/capi/fvqual_configuration.h"
+#include "fvqual/capi/fvqual_differentiation.h"
+#include "fvqual/capi/fvqual_reactive.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define PI 3.14159265358979323846
 
@@ -207,6 +211,58 @@ static void testDryColumnRefused(void)
     fvq_mesh_destroy(mesh);
 }
 
+/* ── Refusals reported with the right code and text ───────────────────── */
+
+static void testRefusalsAreReportedPrecisely(void)
+{
+    FVQ_Mesh         *mesh = NULL;
+    FVQ_Simulation   *sim  = NULL;
+    FVQ_SigmaSpec     sigma;
+    FVQ_ReactiveSize  reactive;
+    FVQ_TraceSize     scalar;
+    const double      x[4]      = {0.0, 1.0, 1.0, 0.0};
+    const double      y[4]      = {0.0, 0.0, 1.0, 1.0};
+    const double      z[4]      = {-5.0, -5.0, -5.0, -5.0};
+    const int64_t     nodes[4]  = {0, 1, 2, 3};
+    const int64_t     badOffsets[2] = {1, 4};
+    const int64_t     downOffsets[3] = {0, 4, 3};
+
+    printf("refusal codes and messages\n");
+
+    /* faceOffsets[faceCount] is the length of faceNodes: check it first. */
+    check(fvq_mesh_create(x, y, z, 4, badOffsets, nodes, 1, &mesh) == FVQ_ERR_INVALID_ARGUMENT,
+          "face offsets that do not start at 0 are refused");
+    check(fvq_mesh_create(x, y, z, 4, downOffsets, nodes, 2, &mesh) == FVQ_ERR_INVALID_ARGUMENT,
+          "decreasing face offsets are refused");
+
+    /* A zero layer count fails at create, as a sigma error. */
+    fvq_sigma_default(&sigma);
+    sigma.layerCount = 0;
+    checkCall(fvq_mesh_create_channel(4, 40.0, 10.0, -5.0, &mesh), "mesh builds");
+    check(fvq_sim_create(mesh, &sigma, NULL, &sim) == FVQ_ERR_SIGMA,
+          "zero layers is refused when the simulation is created");
+    sigma.layerCount = 3;
+    checkCall(fvq_sim_create(mesh, &sigma, NULL, &sim), "simulation is created");
+
+    /* Malformed configuration JSON is the caller's error, not an internal one. */
+    check(fvq_sim_configure_json(sim, "{ not json") == FVQ_ERR_INVALID_ARGUMENT,
+          "malformed JSON is an invalid argument");
+
+    checkCall(fvq_sim_initialize(sim), "initialize succeeds");
+    check(fvq_sim_initialize(sim) == FVQ_ERR_LIFECYCLE, "a second initialize is refused");
+    check(strstr(fvq_last_error(), "already initialized") != NULL,
+          "and says the simulation is already initialized");
+
+    /* Null handles are null arguments, as everywhere else. */
+    check(fvq_reactive_trace_size(NULL, &reactive) == FVQ_ERR_NULL_ARGUMENT,
+          "a null reactive trace is a null argument");
+    check(fvq_scalar_trace_size(NULL, &scalar) == FVQ_ERR_NULL_ARGUMENT,
+          "a null scalar trace is a null argument");
+
+    fvq_sim_destroy(sim);
+    fvq_mesh_destroy(mesh);
+}
+
 /* ── The physics gate: a barotropic seiche ─────────────────────────────── */
 
 static void testSeiche(void)
@@ -343,6 +399,7 @@ int main(void)
     testMesh();
     testLifecycle();
     testDryColumnRefused();
+    testRefusalsAreReportedPrecisely();
     testSeiche();
     testCouplingReplay();
 

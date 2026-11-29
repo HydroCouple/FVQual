@@ -205,7 +205,7 @@ layer thickness, `fvq_sigma_validate` checks one without building anything, and
 
 | Function | Purpose |
 | --- | --- |
-| `fvq_sim_configure_json` | Before initialize: one JSON object with the operations sections (`meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`), in the same form as the composition arguments of @ref fvq_engine_ch2_operations "Section 2.5". |
+| `fvq_sim_configure_json` | Before initialize: one JSON object with the operations sections (`meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`), in the same form as the composition arguments of @ref fvq_engine_ch2_operations "Section 2.5". Once a call has registered a `reaction_deck`, a later call is refused (`reaction species already registered; configure the reaction deck once`), so pass the deck and the operations in one call. |
 | `fvq_sim_budget_value` | A named cumulative process amount, inventory or conservation residual (the `budget_*` names of Section 5.2.4). |
 
 **Coupled inflows and checkpoints** (`fvqual_coupling.h`)

@@ -84,6 +84,14 @@ FVQ_ErrorCode fvq_mesh_create(const double *nodeX, const double *nodeY,
         if (nodeZ != nullptr)
             definition.nodeZ.assign(nodeZ, nodeZ + nodeCount);
 
+        // faceOffsets[faceCount] is the length of faceNodes, so the offsets are
+        // checked before it is used to read that array.
+        if (faceOffsets[0] != 0)
+            return fail(FVQ_ERR_INVALID_ARGUMENT, "face offsets must start at 0");
+        for (int64_t f = 0; f < faceCount; ++f)
+            if (faceOffsets[f + 1] < faceOffsets[f])
+                return fail(FVQ_ERR_INVALID_ARGUMENT,
+                            "face offsets must not decrease (face " + std::to_string(f) + ")");
         definition.faceNodeOffsets.assign(faceOffsets, faceOffsets + faceCount + 1);
         definition.faceNodes.assign(faceNodes, faceNodes + faceOffsets[faceCount]);
 
