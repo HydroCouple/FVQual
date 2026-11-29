@@ -197,3 +197,12 @@ TEST(ReservoirContract, ABenthicStoreInAConcentrationUnitIsRefused) {
         EXPECT_EQ(output(c,"inventory_sed"),nullptr);
     }
 }
+TEST(ReservoirContract, InitializeRehearsesPreparationWithoutOperations) {
+    // The surface check lives only in prepare(); no operations section is given,
+    // and initialize() still reports it, through the validation copy.
+    FVQualComponent c("dry");configure(c);assign(c,"initial_surface_elevation_m",{-50.});
+    c.initialize();
+    ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Failed);
+    ASSERT_FALSE(c.errors().empty());
+    EXPECT_NE(c.errors().back().message.find("initial water surface must lie above bed in every face"),std::string::npos)<<c.errors().back().message;
+}

@@ -413,11 +413,14 @@ bool FVQualComponent::initializeArguments(std::string &message)
         return false;
     }
 
-    if (!m_validationProbe) for (const auto &arg : m_operations) if (!arg->value().empty()) {
+    // Rehearse preparation on a copy, always, so that every problem only
+    // prepare() can find (operations, kinetics, the initial surface, the layered
+    // mesh) is reported here, at initialize. The payload is one section as it
+    // already stands, so the copy holds the configuration as given.
+    if (!m_validationProbe) {
         std::string payload;
-        if (!arg->serialize(HydroCouple::IArgument::ArgumentInputType::JSON, payload, message) ||
+        if (!m_operations.front()->serialize(HydroCouple::IArgument::ArgumentInputType::JSON, payload, message) ||
             !validateOperationsEdit(nlohmann::json::parse(payload), message)) return false;
-        break;
     }
     return true;
 }
