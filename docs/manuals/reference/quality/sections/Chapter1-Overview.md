@@ -35,7 +35,9 @@ must not collide with an output item (`temperature`, `eta`, `water_depth`, `velo
 `velocity_y`, `cell_volume`, `water_volume`, `heat_inventory`, `accepted_water`, `accepted_heat`) or
 start with `inventory_`, `accepted_`, `budget_` or `__hc_`; otherwise initialization stops with
 `species identifier is unsafe or collides with a reservoir output: <id>`. A hyphenated id is legal
-as a species but cannot be written in a rate expression, where `-` is subtraction
+as a species, and may be a law's target, but cannot be written in a rate expression, where `-` is
+subtraction; compiling refuses a law that writes one with
+`rate law for '<id>' writes species '<species>', but '-' in a rate law is subtraction; rename the species (for example '<species with _>')`
 (@ref fvq_quality_ref_ch7_reactions).
 
 Species values are stored species-major: all cells of one species are contiguous, which is the

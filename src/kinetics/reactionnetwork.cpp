@@ -225,6 +225,33 @@ bool ReactionNetwork::compile(const State::SpeciesRegistry &registry,
         if (rate.scope != RateScope::WaterColumn && !rate.arealSpecies)
             m_derivedUsed[DerivedThickness] = true;
 
+        // A '-' in a rate law is subtraction, so a hyphenated species id cannot
+        // be read there: `k*NO3-N` is `k*NO3 - N`, and it runs, silently wrong,
+        // when `NO3` and `N` are names. Refuse a law that writes one as a whole
+        // name (case-insensitively, like binding), naming the species.
+        for (int s = 0; s < species; ++s)
+        {
+            const std::string &id = registry.definition(s).id;
+            if (id.find('-') == std::string::npos)
+                continue;
+            const auto nameCharacter = [](char c) {
+                return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+            };
+            for (size_t at = 0; at + id.size() <= rate.text.size(); ++at)
+            {
+                if (!sameIgnoringCase(rate.text.substr(at, id.size()), id) ||
+                    (at > 0 && nameCharacter(rate.text[at - 1])) ||
+                    (at + id.size() < rate.text.size() && nameCharacter(rate.text[at + id.size()])))
+                    continue;
+                std::string renamed = id;
+                std::replace(renamed.begin(), renamed.end(), '-', '_');
+                message = "rate law for '" + rate.id + "' writes species '" + id +
+                          "', but '-' in a rate law is subtraction; rename the species (for example '" +
+                          renamed + "')";
+                return false;
+            }
+        }
+
         // Every name in the expression must resolve. An unbound name would
         // otherwise evaluate as zero, turning a typo into a rate law that runs
         // and is silently wrong — the failure mode this whole check exists to

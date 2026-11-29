@@ -3048,8 +3048,9 @@ Remarks:
 - A species ID must contain only letters, digits, `_` and `-`, must not start with `__hc_`,
   `inventory_`, `accepted_` or `budget_`, and must not equal an output name (`temperature`, `eta`,
   `water_depth`, `velocity_x`, `velocity_y`, `cell_volume`, `water_volume`, `heat_inventory`,
-  `accepted_water`, `accepted_heat`). A name with `-` is accepted but cannot be referenced in a rate
-  law, where `-` is subtraction.
+  `accepted_water`, `accepted_heat`). A name with `-` is accepted, and may be a law's target, but a
+  rate law that writes it is refused, because `-` there is subtraction:
+  `rate law for '<id>' writes species '<species>', but '-' in a rate law is subtraction; rename the species (for example '<species with _>')`.
 - Deck species are registered after temperature and before `recorded_inflows` and
   `conservative_species` species; an ID may be declared once across all of them.
 

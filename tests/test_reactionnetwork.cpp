@@ -214,6 +214,57 @@ TEST(ReactionNetwork, AnUnresolvableNameIsCaughtAtCompileTime)
     EXPECT_TRUE(network.compile(box.registry, message)) << message;
 }
 
+TEST(ReactionNetwork, AHyphenatedSpeciesIsNotReadAsASubtraction)
+{
+    // With NO3 and N declared, "NO3-N" in a law reads NO3 - N and would run.
+    Box box;
+    box.build();
+    box.addSpecies("NO3", 1.0);
+    box.addSpecies("NO3-N", 1.0);
+
+    ReactionNetwork network;
+    std::string     message;
+
+    ASSERT_TRUE(network.addConstant("N", 1.0, message)) << message;
+    ASSERT_TRUE(network.addRate("NO3-N", "-0.1*NO3-N", message)) << message;
+
+    EXPECT_FALSE(network.compile(box.registry, message)) << "NO3-N was read as NO3 - N";
+    EXPECT_NE(message.find("'NO3-N'"), std::string::npos) << message;
+    EXPECT_NE(message.find("subtraction"), std::string::npos) << message;
+    EXPECT_NE(message.find("'NO3_N'"), std::string::npos) << message;
+}
+
+TEST(ReactionNetwork, AHyphenatedSpeciesInARateLawIsNamedInTheRefusal)
+{
+    // Without the neighbors the law is refused anyway; the message says why.
+    Box box;
+    box.build();
+    box.addSpecies("NO3-N", 1.0);
+
+    ReactionNetwork network;
+    std::string     message;
+
+    ASSERT_TRUE(network.addRate("NO3-N", "-0.1*no3-n", message)) << message;
+
+    EXPECT_FALSE(network.compile(box.registry, message));
+    EXPECT_NE(message.find("subtraction"), std::string::npos) << message;
+}
+
+TEST(ReactionNetwork, AHyphenatedSpeciesMayStillBeATarget)
+{
+    // A law that produces a hyphenated species without reading it is legal.
+    Box box;
+    box.build();
+    box.addSpecies("NH4", 1.0);
+    box.addSpecies("NO3-N", 0.0);
+
+    ReactionNetwork network;
+    std::string     message;
+
+    ASSERT_TRUE(network.addRate("NO3-N", "0.1*NH4", message)) << message;
+    EXPECT_TRUE(network.compile(box.registry, message)) << message;
+}
+
 TEST(ReactionNetwork, ARateLawForAnUnregisteredSpeciesIsRefused)
 {
     Box box;
