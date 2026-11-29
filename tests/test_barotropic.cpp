@@ -535,6 +535,66 @@ TEST(Barotropic, SteadyWindSetupIsHeldAgainstTheAnalyticSlope)
         << "an unforced tilt should slosh away, not persist";
 }
 
+TEST(Barotropic, AHeldWindSetupCarriesTheNumericalCurrentItsSlopeImplies)
+{
+    // Pins a known first-order property of the HLL mass flux (Hydrodynamics
+    // §4.12): a surface slope held by a force that is not a flux, here wind, is
+    // balanced at zero transport only when the cells carry U = c dEta / (2 H).
+    // The current is numerical, uniform along the slope, and halves with the
+    // cell size. This fails if the scheme's dissipation changes: that is its job.
+    constexpr int    kColumns = 20;
+    constexpr double kLength  = 1000.0;
+    constexpr double kDepth   = 10.0;
+    constexpr double kWidth   = 20.0;
+    constexpr double kStress  = 1.0; // Pa
+    constexpr double kWindow  = 300.0;
+
+    BarotropicOptions options;
+    options.gravity         = kGravity;
+    options.windStressX     = kStress;
+    options.frictionEnabled = true;
+
+    const double slope = kStress / (options.waterDensity * kGravity * kDepth);
+    const HorizontalMesh mesh =
+        channel(kColumns, kLength, kWidth, [](double) { return -kDepth; });
+
+    std::vector<double> tilted(static_cast<size_t>(kColumns));
+    for (int64_t c = 0; c < mesh.faceCount(); ++c)
+        tilted[static_cast<size_t>(c)] =
+            (mesh.faceCentroidX()[static_cast<size_t>(c)] - 0.5 * kLength) * slope;
+
+    BarotropicSolver solver;
+    std::string      message;
+    ASSERT_TRUE(solver.initialize(mesh, options, message)) << message;
+    ASSERT_TRUE(solver.setSurface(tilted, message)) << message;
+    ASSERT_TRUE(solver.advance(3600.0 - kWindow, message)) << message;
+    solver.resetFluxAccumulation();
+    ASSERT_TRUE(solver.advance(kWindow, message)) << message;
+
+    const auto &eta = solver.surfaceElevation();
+    const size_t last = static_cast<size_t>(kColumns - 1);
+    const double cell = kLength / kColumns;
+    const double held = (eta[last] - eta[0]) / (mesh.faceCentroidX()[last] - mesh.faceCentroidX()[0]);
+    double       current = 0.0;
+
+    for (int64_t c = 0; c < kColumns; ++c)
+    {
+        const double h        = solver.depth()[static_cast<size_t>(c)];
+        const double expected = std::sqrt(kGravity * h) * held * cell / (2.0 * h);
+        current = std::max(current, expected);
+        EXPECT_NEAR(solver.velocityX()[static_cast<size_t>(c)], expected, 0.01 * expected) << c;
+    }
+
+    // The cells' velocity carries almost no water: over the window it would move
+    // U H W T across an edge, and the scheme moves about 1e-4 of that, the setup
+    // still settling.
+    const double carried = current * kDepth * kWidth * kWindow;
+    for (const double volume : solver.accumulatedEdgeVolume())
+    {
+        EXPECT_LT(std::abs(volume), 1.0e-3 * carried);
+    }
+}
+
 // ── Shock capturing ───────────────────────────────────────────────────────
 
 TEST(Barotropic, RitterDamBreakConvergesToTheAnalyticSolution)

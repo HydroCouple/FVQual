@@ -319,6 +319,10 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
   the plan area and the internal drag only through the bed interface \f$A^I_{i,K}\f$. The external
   mode owns the depth mean, so the internal drag shapes only the near-bed shear and the k–ε bed
   friction velocity.
+- **Numerical depth-mean current.** The mode adjustment takes the external depth mean, which
+  includes the current a held surface slope carries (§4.12). The internal velocities, the internal
+  bed drag and the k–ε bed friction velocity include it; the layer transports, which follow the
+  external edge volumes, do not.
 - **Conservative internal-wave estimate.** (5-17) uses the domain-wide contrast and the deepest
   column, so it can be much more restrictive than the actual internal wave.
 

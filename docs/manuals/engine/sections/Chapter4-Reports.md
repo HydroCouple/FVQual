@@ -17,7 +17,7 @@ They are created in `FVQualComponent::createOutputs` and filled in `FVQualCompon
 | `temperature` | faces × layers | °C | intensive | Cell temperature. |
 | `eta` | columns | m | intensive | Free-surface elevation of each column, in the mesh datum. |
 | `water_depth` | columns | m | intensive | Water depth of each column (surface less bed). |
-| `velocity_x`, `velocity_y` | faces × layers | m/s | intensive | Cell velocity along the mesh x and y axes. |
+| `velocity_x`, `velocity_y` | faces × layers | m/s | intensive | Cell velocity along the mesh x and y axes. Where a steady surface slope is held (a wind setup, for example), the depth mean includes a numerical current of the first-order external scheme (Hydrodynamics Reference §4.12); the transport does not. |
 | `cell_volume` | faces × layers | m³ | extensive | Cell volume at the recorded time. |
 | `<species id>` | faces × layers | the species' units | intensive | Every registered species other than temperature: reaction-deck, `conservative_species` and `recorded_inflows` species. A `BENTHIC` species holds its areal value in each column's bottom cell and 0 above it. A species with units other than the convertible ones (@ref fvq_engine_ch4_budgets) is labeled `<id> (<units>; dimensions undeclared)`. |
 | `water_volume` | settings (1) | m³ | extensive | Total water volume. |

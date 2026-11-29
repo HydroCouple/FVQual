@@ -252,7 +252,7 @@ is needed to cancel the scheme's own diffusion of the surface: here
 \f$7.0024 \times 8.12\times10^{-5}/(2 \times 5) = 5.69\times10^{-5}\f$ m/s. The edge transport the internal
 mode uses is the external mode's accumulated volume, which is zero, so the transport is unaffected; the
 reported cell velocities carry this numerical depth-mean current wherever a steady surface slope is
-held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residual`).
+held (Chapter 4, §4.12). The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residual`).
 
 ## 11.9 Inputs
 

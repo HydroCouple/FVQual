@@ -294,6 +294,13 @@ process budget instead.
 - **Rotation without geostrophic balance.** The hydrostatic reconstruction keeps a lake at rest
   exact, but no state in which the Coriolis force balances a surface slope is preserved exactly; a
   geostrophic current drifts at the scheme's truncation error.
+- **A held surface slope carries a numerical current.** The HLL mass flux (4-9) diffuses the surface
+  at \f$(c/2)\Delta\eta\f$ per edge, so a slope held by a force that is not a flux (wind stress, a
+  body force, Coriolis) is balanced at zero edge transport only when the cells carry a depth-mean
+  current \f$U = c\,\Delta\eta/(2\bar H)\f$. It is uniform along a uniform slope and first order in
+  the cell size: \f$5.7\times10^{-5}\f$ m/s in the §11.8 example, \f$2.5\times10^{-4}\f$ m/s for 1 Pa
+  of wind over 50 m cells 10 m deep. The edge transport, and so every scalar's transport, is
+  unaffected; the reported velocities and the bed drag computed from them see it.
 - **Storage curves correct continuity and friction only.** The momentum flux, the pressure flux and
   the wave speed still use the depth at the column's bed and the plan area; there is no sub-grid or
   porosity formulation and no bank-pressure term. This is defensible where storage and buoyancy
@@ -306,6 +313,7 @@ process budget instead.
 
 | Test or case | What it shows |
 |---|---|
+| `Barotropic.AHeldWindSetupCarriesTheNumericalCurrentItsSlopeImplies` | A wind setup held for an hour (1 Pa, 20 cells of 50 m, 10 m deep) carries \f$U = c\,\Delta\eta/(2H)\f$ in every cell to 1 %, while the edges pass less than \f$10^{-3}\f$ of the volume that velocity would carry; it pins the property of §4.12 |
 | `Barotropic.LakeAtRestOverIrregularBedIsExact` | Still water over a sinusoidal bed: speeds below \f$10^{-13}\f$ m/s and depths unchanged to \f$10^{-12}\f$ m after 200 steps |
 | `Barotropic.LakeAtRestWithEmergentBedIsExact` | The same with an island above the water line |
 | `Barotropic.MassIsConservedInAClosedBasin` | A sloshing basin over 400 s: relative volume drift below \f$10^{-10}\f$ |
