@@ -341,7 +341,7 @@ The FVQual component (`FVQualComponent`,
 arguments and two inputs. Arguments are set once, from `components[].arguments` in the
 composition, before the component initializes; inputs receive values from another component
 during the run. All of them are optional. This section gives one entry per argument and input;
-the seven operations sections have short entries here and full ones in 2.4 to 2.6.
+the eight operations sections have short entries here and full ones in 2.4 to 2.6.
 
 Messages appear in one of three places. A message raised while a payload is read is printed as
 `composition failed: Component "<id>", argument "<argument>": <message>`. A message raised while
@@ -1046,7 +1046,7 @@ The file is read and checked when the payload is applied. Section 2.7.1
 
 ### 2.2.21 Operations section arguments {#fvq_engine_arg_operations}
 
-Seven arguments carry structured operations sections. Each payload is the same wrapper:
+Eight arguments carry structured operations sections. Each payload is the same wrapper:
 
 ```json
 "<section>": {"schema": "fvqual.operations/1.0", "section": "<section>", "value": <value>}
@@ -3246,7 +3246,7 @@ Tokens:
 | Number | Digits and `.`, with an optional exponent `e` or `E` and sign: `0.5`, `.5`, `3e-6`. A leading sign is the unary minus operator. |
 | Name | A letter or `_`, then letters, digits and `_`. A name that is a function (any case) is the function; any other name is a variable. |
 | Operators | `+`, `-`, `*`, `/`, `^`, `(`, `)`, `,` |
-| Anything else | Ignored. `5%` reads as `5`, `$x` as `x`. |
+| Anything else | Refused: `5%` and `$x` are not valid expressions. |
 
 Precedence, from loosest to tightest:
 
@@ -3595,8 +3595,8 @@ Remarks:
   in `species_mass_kg` delivers the wrong mass by a factor of the volume.
 - Every inflow row must list every transported species of the receiver except temperature and age:
   the species of the series, of `conservative_species` and of the reaction deck. Write 0 for a
-  species the inflow does not carry. A row that leaves one out passes the file checks and fails
-  when its interval is applied (2.7.3).
+  species the inflow does not carry. A recorded row that leaves one out is refused when the
+  composition loads; a live packet that does fails when its interval is applied (2.7.3).
 - Every species named in `species_mass_kg` must be transported (not temperature, age or a benthic
   store). The receiver converts the kilograms into the species' own units: a deck species in
   `kg/m3`, `g/m3`, `mg/L`, `mg/m3` or `ug/L` receives its mass (0.002 kg in 0.01 m³ of an `mg/L`
