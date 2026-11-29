@@ -869,6 +869,24 @@ void FVQualComponent::prepare()
         m_solver.enableMeteorology();
     }
 
+    // Recorded and live inflows deliver kilograms, which the receiver converts
+    // to each transported species' units; refuse units it cannot convert now,
+    // not when the first interval arrives (the receiver checks the same rule).
+    if ((m_inflowArgument && !m_inflowArgument->frames().empty()) ||
+        (m_liveInflow && m_liveInflow->provider()))
+        for (const auto &definition : m_registry.definitions())
+            if (definition.isTransported() &&
+                definition.kind != State::SpeciesKind::Temperature &&
+                definition.kind != State::SpeciesKind::Age &&
+                definition.kilogramsPerCubicMeter() == 0.0)
+            {
+                setStatus(ComponentStatus::Failed,
+                          "recorded and live inflows deliver kilograms, which cannot be converted to species '" +
+                              definition.id + "' in '" + definition.units +
+                              "'; declare it in kg/m3, g/m3, mg/L, mg/m3 or ug/L");
+                return;
+            }
+
     // Every recorded inflow row must declare a mass, zero included, for each
     // transported species, or its interval fails when it arrives (the receiver
     // checks the same rule); check the whole record now instead.

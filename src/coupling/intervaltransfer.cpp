@@ -85,11 +85,15 @@ bool IntervalTransferReceiver::apply(const TransferFrame &frame,
                 const auto &definition = m_registry->definition(index);
                 if (!definition.isTransported() ||
                     definition.kind == State::SpeciesKind::Temperature ||
-                    definition.kind == State::SpeciesKind::Age ||
-                    (definition.units != "kg/m3" && definition.units != "kg m-3"))
-                    throw std::invalid_argument("species transfer requires transported kg/m3 species");
+                    definition.kind == State::SpeciesKind::Age)
+                    throw std::invalid_argument("species transfer requires a transported species, not temperature, age or a benthic store: '" + id + "'");
+                // The frame delivers kilograms; the species holds its own units.
+                const double kgPerM3 = definition.kilogramsPerCubicMeter();
+                if (kgPerM3 == 0.0)
+                    throw std::invalid_argument("recorded and live inflows deliver kilograms, which cannot be converted to species '" +
+                                                id + "' in '" + definition.units + "'; declare it in kg/m3, g/m3, mg/L, mg/m3 or ug/L");
                 source.concentration[static_cast<size_t>(index)] =
-                    inflow.volumeM3 > 0.0 ? amount / inflow.volumeM3 : 0.0;
+                    inflow.volumeM3 > 0.0 ? amount / inflow.volumeM3 / kgPerM3 : 0.0;
                 if (!std::isfinite(source.concentration[static_cast<size_t>(index)]))
                     throw std::invalid_argument("inflow concentration overflows");
                 candidate.acceptedSpeciesKg[id] += amount;

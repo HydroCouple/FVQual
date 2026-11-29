@@ -3524,9 +3524,13 @@ Remarks:
   the species of the series, of `conservative_species` and of the reaction deck. Write 0 for a
   species the inflow does not carry. A row that leaves one out passes the file checks and fails
   when its interval is applied (2.7.3).
-- Every species named in `species_mass_kg` must be transported and have units kg/m³. A receiver
-  whose deck declares a transported species in other units (mg/L, for example) cannot accept
-  recorded or live inflows, because that species can be neither listed nor left out.
+- Every species named in `species_mass_kg` must be transported (not temperature, age or a benthic
+  store). The receiver converts the kilograms into the species' own units: a deck species in
+  `kg/m3`, `g/m3`, `mg/L`, `mg/m3` or `ug/L` receives its mass (0.002 kg in 0.01 m³ of an `mg/L`
+  species is 200 mg/L), and its `accepted_<id>` and budgets stay in kg. A transported species in any
+  other units cannot be converted, so a receiver with recorded or live inflows refuses it before the
+  run, with `recorded and live inflows deliver kilograms, which cannot be converted to species '<id>' in '<units>'; declare it in kg/m3, g/m3, mg/L, mg/m3 or ug/L`. The `inflow-deck-units` case delivers into an `mg/L` deck species; the
+  `msg-inflow-units` case shows the refusal.
 - A species declared in `species` must not also appear in `conservative_species` or the deck.
 - `selective-withdrawal` is a placement for withdrawals and is not accepted for inflows.
 
@@ -3587,7 +3591,9 @@ as `error [<id>]: advancing the solver: <message>`):
 `invalid inflow column, amount or heat convention`; `unsupported inflow placement`;
 `water-associated heat requires positive water volume`; `receiver has no temperature species`;
 `inflow discharge or temperature overflows`; `invalid species identity or mass`;
-`species transfer requires transported kg/m3 species`; `inflow concentration overflows`;
+`species transfer requires a transported species, not temperature, age or a benthic store: '<id>'`;
+`recorded and live inflows deliver kilograms, which cannot be converted to species '<id>' in '<units>'; declare it in kg/m3, g/m3, mg/L, mg/m3 or ug/L`;
+`inflow concentration overflows`;
 `declare mass, including zero, for every incoming species`; `transfer totals overflow`;
 `species transfer total overflows: <id>`; `<message>; interval rolled back` and
 `<message>; rollback failed: <restore message>`. Recorded rows are checked for the species rule

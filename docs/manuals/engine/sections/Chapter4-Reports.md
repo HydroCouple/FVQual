@@ -196,7 +196,9 @@ Messages:
 `transfer needs unique ID and interval starting at receiver time`;
 `invalid inflow column, amount or heat convention`; `unsupported inflow placement`;
 `water-associated heat requires positive water volume`; `receiver has no temperature species`;
-`invalid species identity or mass`; `species transfer requires transported kg/m3 species`;
+`invalid species identity or mass`;
+`species transfer requires a transported species, not temperature, age or a benthic store: '<id>'`;
+`recorded and live inflows deliver kilograms, which cannot be converted to species '<id>' in '<units>'; declare it in kg/m3, g/m3, mg/L, mg/m3 or ug/L`;
 `declare mass, including zero, for every incoming species`; `transfer totals overflow`; and a failed
 interval's own message followed by `; interval rolled back`.
 

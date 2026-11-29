@@ -1,0 +1,10 @@
+{
+  "schema": "fvqual.inflow-series/1.0",
+  "units": {"time": "elapsed_s", "water": "m3",
+            "heat": "J_relative_to_0_degC", "species": "kg"},
+  "frames": [
+    {"id": "event/0", "start_s": 0, "end_s": 60,
+     "inflows": [{"column": 0, "placement": "surface", "volume_m3": 0.5,
+                  "heat_j": 41860000, "species_mass_kg": {"solids": 0.01}}]}
+  ]
+}

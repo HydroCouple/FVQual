@@ -19,7 +19,8 @@ struct Basin {
     FVQual::Hydro::InternalModeSolver solver;
     int temperature = -1, tracer = -1;
     void build(HydroCouple::SDK::IO::MeshDefinition definition =
-                   FVQual::Testing::twoTriangleSquare()) {
+                   FVQual::Testing::twoTriangleSquare(),
+               const std::string &tracerUnits = "kg/m3") {
         definition.nodeZ.assign(definition.nodeX.size(), -5.0);
         std::string message;
         ASSERT_TRUE(horizontal.build(definition, message)) << message;
@@ -31,7 +32,7 @@ struct Basin {
         ASSERT_GE(temperature, 0) << message;
         FVQual::State::SpeciesDefinition species;
         species.id = "tracer";
-        species.units = "kg/m3";
+        species.units = tracerUnits;
         tracer = registry.add(species, message);
         ASSERT_GE(tracer, 0) << message;
         state.allocate(layered, registry);
@@ -145,6 +146,46 @@ TEST(CompletionCoupling, ConservesHeatAndSpeciesAndNeverReplaysADonorDebit) {
     frame.inflows[0].volumeM3 *= 2.0;
     EXPECT_FALSE(receiver.apply(frame, receipt, message));
     EXPECT_EQ(basin.state.species, species);
+}
+
+TEST(CompletionCoupling, AnInflowDeliversKilogramsIntoAMilligramPerLiterSpecies) {
+    // 0.0002 kg in 0.001 m3 is 0.2 kg/m3 = 200 mg/L; the inventory, in mg/L x m3 (grams), gains 0.2,
+    // and the receipt still books kilograms.
+    Basin basin;
+    ASSERT_NO_FATAL_FAILURE(basin.build(FVQual::Testing::twoTriangleSquare(), "mg/L"));
+    FVQual::Coupling::IntervalTransferReceiver receiver(basin.solver, basin.registry, basin.layered);
+    FVQual::Coupling::TransferFrame frame;
+    frame.id = "SWMM/OF1/1";
+    frame.endSeconds = 0.1;
+    FVQual::Coupling::InflowTransfer inflow;
+    inflow.column = 0;
+    inflow.volumeM3 = 0.001;
+    inflow.heatJ = 1000.0 * 4186.0 * inflow.volumeM3 * 12.0;
+    inflow.speciesMassKg["tracer"] = 0.0002;
+    frame.inflows.push_back(inflow);
+    std::string message;
+    FVQual::Coupling::TransferReceipt receipt;
+    ASSERT_TRUE(receiver.apply(frame, receipt, message)) << message;
+    EXPECT_NEAR(basin.solver.totalSpeciesMass(basin.tracer), 0.2, 1e-9);
+    EXPECT_DOUBLE_EQ(receipt.acceptedSpeciesKg.at("tracer"), 0.0002);
+}
+
+TEST(CompletionCoupling, AnInflowIntoUnitsWithoutAMassConversionIsRefusedByName) {
+    Basin basin;
+    ASSERT_NO_FATAL_FAILURE(basin.build(FVQual::Testing::twoTriangleSquare(), "NTU"));
+    FVQual::Coupling::IntervalTransferReceiver receiver(basin.solver, basin.registry, basin.layered);
+    FVQual::Coupling::TransferFrame frame;
+    frame.id = "SWMM/OF1/1";
+    frame.endSeconds = 0.1;
+    FVQual::Coupling::InflowTransfer inflow;
+    inflow.column = 0;
+    inflow.volumeM3 = 0.001;
+    inflow.speciesMassKg["tracer"] = 0.0002;
+    frame.inflows.push_back(inflow);
+    std::string message;
+    FVQual::Coupling::TransferReceipt receipt;
+    EXPECT_FALSE(receiver.apply(frame, receipt, message));
+    EXPECT_NE(message.find("cannot be converted to species 'tracer' in 'NTU'"), std::string::npos) << message;
 }
 
 TEST(CompletionCoupling, InvalidFramesLeaveStateAndLedgerUntouched) {

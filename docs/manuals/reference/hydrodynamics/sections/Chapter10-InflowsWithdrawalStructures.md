@@ -303,8 +303,10 @@ An inflow frame from a recorded file or a live donor component
 - discharge \f$Q = V_f / \Delta t_f\f$ from the delivered volume \f$V_f\f$ (m³);
 - temperature \f$T = E_f / (V_f \rho_0 c_p)\f$ from the delivered heat \f$E_f\f$ (J relative to 0 °C),
   with \f$c_p = 4186\f$ J/(kg K) (`heatCapacity`);
-- concentrations \f$m / V_f\f$ from the delivered masses (kg) of transported kg/m³ species; every
-  such species must be declared, including zeros;
+- concentrations \f$m / (V_f k_u)\f$ from the delivered masses (kg), where \f$k_u\f$ is the kilograms
+  per cubic meter in one of the species' units (1 for kg/m³, 10⁻³ for mg/L and g/m³, 10⁻⁶ for µg/L
+  and mg/m³); every transported species must be declared, including zeros, and one in other units
+  is refused;
 - placement uniform, surface, bed, elevation (with `elevationM`) or density-matched; selective
   withdrawal is not accepted.
 

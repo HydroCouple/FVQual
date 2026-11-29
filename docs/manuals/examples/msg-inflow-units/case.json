@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "msg-inflow-units", "caption": "A recorded inflow cannot deliver kilograms into a species in NTU"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 2]},
+      "geometry_values": {"values": [200, 50, 5, 10, 60, 60]},
+      "reaction_deck": {"schema": "fvqual.operations/1.0", "section": "reaction_deck",
+                        "value": "[species]\nturbidity NTU 0\n"},
+      "recorded_inflows": {"@uri": "inflow_series.json"}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"}
+}

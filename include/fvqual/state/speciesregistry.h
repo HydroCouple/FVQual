@@ -62,6 +62,23 @@ struct FVQual_EXPORT SpeciesDefinition
     {
         return kind != SpeciesKind::MsxBenthic;
     }
+
+    /*!
+     * \brief Kilograms per cubic meter in one of this species' concentration
+     *        units, for converting a delivered mass: 1 for kg/m3 (or kg m-3),
+     *        0.001 for mg/L and g/m3, 1e-6 for ug/L and mg/m3.
+     * \return 0 for any other units, which a mass cannot be converted to.
+     */
+    [[nodiscard]] double kilogramsPerCubicMeter() const noexcept
+    {
+        if (units == "kg/m3" || units == "kg m-3")
+            return 1.0;
+        if (units == "mg/L" || units == "g/m3")
+            return .001;
+        if (units == "ug/L" || units == "mg/m3")
+            return .000001;
+        return 0.0;
+    }
 };
 
 /*!
