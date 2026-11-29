@@ -48,6 +48,7 @@ three-dimensionality FVQual exists for is not exercised at all.
 | Cloud cover | W2 records tenths; converted to a fraction at the boundary |
 | Inflow | `qin_br1.npt` / `tin_br1.npt`, density-placed at the head |
 | Outflow | `qot_br1.npt`, at the dam |
+| Bed friction | Manning 0.03 in every column. W2's `bth1.csv` gives `FRIC` 70, a Chézy coefficient (`FRICC` CHEZY in `w2_con.csv`) and W2's typical value, not a calibration; at DeGray's conveyance depths it equals n ≈ 0.017–0.026, so 0.03 has 1.3–3.2× W2's bed drag. The registered phase 5 and 5c runs use 0.03. |
 
 ## Result
 

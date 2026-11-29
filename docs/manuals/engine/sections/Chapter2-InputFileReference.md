@@ -3799,7 +3799,7 @@ Parameters:
 | `DLX` | `DLX` | one per segment | m | yes | Segment length. |
 | `ELWS` | `ELWS` | one per segment | m | no (default `EBOT`) | Initial water-surface elevation. The driver uses the first active segment's value for the whole reservoir. |
 | `PHI0` | `PHI0` | one per segment | rad, clockwise from north | no (default 0) | Segment orientation. |
-| `FRIC` | `FRIC` | one per segment | Manning n or Chézy, per the W2 model | no (default 0.03) | Read and kept; not used by the driver, which applies Manning 0.03. |
+| `FRIC` | `FRIC` | one per segment | Manning n or Chézy, per the W2 model | no (default 0.03) | Read and kept; not used by the driver, which applies Manning 0.03 and does not read W2's `FRICC`. DeGray's file gives 70 in every segment, a Chézy coefficient (its `w2_con.csv` sets `FRICC` CHEZY) and W2's typical value rather than a calibration; at DeGray's conveyance depths that is Manning n = h^(1/6)/C ≈ 0.017 to 0.026, so 0.03 has 1.3 to 3.2 times W2's bed drag. |
 | `LAYERH` | `LAYERH` | ignored | | yes | Starts the layer rows. |
 | layer | thickness *H* | thickness, then IMX widths, then the layer number | m | at least one | One row per layer, top of the grid first. The trailing layer number is ignored; row order is the layer order. |
 
@@ -3965,9 +3965,9 @@ Remarks:
   `forcing does not cover requested simulation interval`.
 - Forcing is sampled at the start of each internal step; steps end at every forcing record and at
   each daily report.
-- Fixed settings: Manning 0.03, wind function exponent 2, wind height 10 m, evaporation height 2 m,
-  roughness length 0.01 m, solar attenuation 0.45 1/m, minimum layer thickness 0. Every column must
-  be wet at the initial surface.
+- Fixed settings: Manning 0.03 (not W2's `FRIC`; see the `FRIC` row above), wind function
+  exponent 2, wind height 10 m, evaporation height 2 m, roughness length 0.01 m, solar attenuation
+  0.45 1/m, minimum layer thickness 0. Every column must be wet at the initial surface.
 - The output files are listed in Chapter 3 (@ref fvq_engine_ch3_degray_outputs). Exit status is 0 on
   success and 1 on any failure.
 
