@@ -555,14 +555,31 @@ void InternalModeSolver::updateVerticalMixing(double dt)
 
 double InternalModeSolver::bottomDragCoefficient(int64_t column) const
 {
-    const double depth = m_mesh->columnDepth()[static_cast<size_t>(column)];
-    const double n = m_manning[static_cast<size_t>(column)];
+    const size_t c     = static_cast<size_t>(column);
+    const double depth = m_mesh->columnDepth()[c];
+    const double n     = m_manning[c];
 
     if (depth <= 0.0 || n <= 0.0)
         return 0.0;
 
+    // The external friction's depth (4-15): the conveyance depth where the
+    // column has a storage curve, at the start-of-step surface the momentum
+    // step uses. The column depth H is the deepest point, which almost none of
+    // a natural section reaches, so it set the drag low by (h_c/H)^(1/3).
+    double frictionDepth = depth;
+
+    if (!m_mesh->hypsographyElevation(column).empty())
+    {
+        const double eta       = m_mesh->surfaceElevation()[c];
+        const double effective = m_external.conveyanceDepth(
+            column, eta, m_mesh->horizontal().faceArea()[c], eta - depth);
+
+        if (effective > m_external.options().dryDepth)
+            frictionDepth = effective;
+    }
+
     return m_options.gravity * n * n /
-           std::pow(depth, 1.0 / 3.0);
+           std::pow(frictionDepth, 1.0 / 3.0);
 }
 
 bool InternalModeSolver::setManning(std::span<const double> values, std::string &message)

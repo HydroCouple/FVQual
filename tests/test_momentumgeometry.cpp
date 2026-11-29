@@ -79,13 +79,36 @@ TEST(MomentumGeometry, WindShearUsesSurfaceContactAreaAndActualTopStorage) {
 }
 
 TEST(MomentumGeometry, BottomDragUsesBedContactAreaAndPreservesVectorDirection) {
+    // A prism, so the drag's depth is the column depth and only the area and
+    // the direction are under test.
+    Column column;
+    FVQual::Hydro::InternalModeOptions options;
+    options.manningN=.3; options.backgroundViscosity=0;
+    ASSERT_NO_FATAL_FAILURE(column.build(options,false));
+    column.state.u={0,.6}; column.state.v={0,.8};
+    const double drag=9.80665*.3*.3/std::cbrt(4.);
+    const double decay=1./(1.+10*drag*100/200); // speed=1, Abed=100, Vbottom=200.
+    std::string message;
+    ASSERT_TRUE(column.solver.step(10,message)) << message;
+    EXPECT_NEAR(column.state.u[1]-column.state.u[0],.6*decay,1e-12);
+    EXPECT_NEAR(column.state.v[1]-column.state.v[0],.8*decay,1e-12);
+}
+
+TEST(MomentumGeometry, BottomDragUsesTheExternalFrictionDepth) {
+    // The external friction uses the conveyance depth h_c on a storage curve;
+    // the internal drag used the 4 m column depth, low by (h_c/H)^(1/3) = 0.85
+    // here. The code walks the curve's one segment at its midpoint:
+    // h_c = [(4^(5/3) 20 + 2^(5/3) 80)/100]^(3/5) = 2.483899 m.
     Column column;
     FVQual::Hydro::InternalModeOptions options;
     options.manningN=.3; options.backgroundViscosity=0;
     ASSERT_NO_FATAL_FAILURE(column.build(options));
     column.state.u={0,.6}; column.state.v={0,.8};
-    const double drag=9.80665*.3*.3/std::cbrt(4.);
+    const double conveyance=std::pow((std::pow(4.,5./3)*20+std::pow(2.,5./3)*80)/100,3./5);
+    const double drag=9.80665*.3*.3/std::cbrt(conveyance);
     const double decay=1./(1.+10*drag*20/80); // speed=1, Abed=20, Vbottom=80.
+    EXPECT_NEAR(conveyance,2.483899,1e-6);
+    EXPECT_NEAR(decay,.380334,1e-6);
     std::string message;
     ASSERT_TRUE(column.solver.step(10,message)) << message;
     EXPECT_NEAR(column.state.u[1]-column.state.u[0],.6*decay,1e-12);

@@ -134,10 +134,14 @@ per velocity component, backward Euler in the vertical exchange:
 |---|---|---|---|
 | \f[\left( 1 + \beta_{k}^{-} + \beta_{k}^{+} + \delta_{k,K-1}\, \Delta t\, \frac{C_b \Vert \mathbf{u}^*_b \Vert A^{I}_{i,K}}{V_{i,K-1}} \right) u^{n+1}_{k} - \beta_k^{-} u^{n+1}_{k-1} - \beta_k^{+} u^{n+1}_{k+1} = u^*_k + \delta_{k,0}\, \Delta t\, \frac{\tau_{s,x} A^{I}_{i,0}}{\rho_0 V_{i,0}}\f] | Vertical momentum solve | (5-10) | |
 | \f[\beta_k^{-} = \frac{\Delta t\, \nu_{i,k} A^{I}_{i,k}}{V_{i,k}\, \bar{\Delta z}_{k}}, \qquad \beta_k^{+} = \frac{\Delta t\, \nu_{i,k+1} A^{I}_{i,k+1}}{V_{i,k}\, \bar{\Delta z}_{k+1}}, \qquad \bar{\Delta z}_{k} = \frac{\Delta z_{k-1} + \Delta z_{k}}{2}\f] | Exchange coefficients | (5-11) | |
-| \f[C_b = \frac{g\, n_{M,i}^2}{H_i^{1/3}}\f] | Bed drag coefficient (dimensionless) | (5-12) | |
+| \f[C_b = \frac{g\, n_{M,i}^2}{h_{f,i}^{1/3}}\f] | Bed drag coefficient (dimensionless) | (5-12) | |
 
-\f$\nu_{i,k}\f$ is the eddy viscosity at interface \f$k\f$ (Chapter 7), \f$A^I\f$ the interface area
-(the plan area without a storage curve), \f$\delta\f$ the Kronecker delta, and \f$\beta^-_0 = 0\f$,
+\f$h_{f,i}\f$ is the friction depth of the external mode (4-15): the column depth \f$H_i\f$ for a
+prism, or with a storage curve the conveyance depth \f$h_{c,i}\f$ of Chapter 9 when it exceeds the dry
+depth, both at the start-of-step surface. The column depth is the deepest point, which almost none of
+a natural section reaches, so using it set the drag low by \f$(h_c/H)^{1/3}\f$: 0.85 on the tapered
+test column, about 0.73 for the DeGray shape. \f$\nu_{i,k}\f$ is the eddy viscosity at interface \f$k\f$
+(Chapter 7), \f$A^I\f$ the interface area (the plan area without a storage curve), \f$\delta\f$ the Kronecker delta, and \f$\beta^-_0 = 0\f$,
 \f$\beta^+_{K-1} = 0\f$: there is no viscous exchange through the surface or the bed, where the wind
 stress and the bed drag act instead. The bottom speed \f$\Vert \mathbf{u}^*_b \Vert\f$ is frozen from
 the predictor before either component is solved, so the isotropic drag does not depend on the
@@ -311,8 +315,10 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
   the arithmetic mean of the two cells' velocities.
 - **Thickness-weighted means.** In a tapered column (5-13) and (5-15) enforce the
   rectangular-section mean, not the volume mean.
-- **Bed drag depth.** The internal drag (5-12) uses the column depth \f$H\f$, while the external
-  friction uses the conveyance depth where a storage curve exists (Chapter 9).
+- **Bed drag area.** Both modes now use the same friction depth, but the external friction acts over
+  the plan area and the internal drag only through the bed interface \f$A^I_{i,K}\f$. The external
+  mode owns the depth mean, so the internal drag shapes only the near-bed shear and the k–ε bed
+  friction velocity.
 - **Conservative internal-wave estimate.** (5-17) uses the domain-wide contrast and the deepest
   column, so it can be much more restrictive than the actual internal wave.
 
@@ -341,6 +347,7 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
 | `InternalMode.ALaterallyAveragedBasinOverturnsHarderThanAWideOne` | A one-cell-wide basin carries more heat below the thermocline under wind than a wide one |
 | `Hypsography.ModeConsistencyHoldsOnAHypsographicMesh`, `BoundaryTransport.ModeConsistencySurvivesAnOpenBoundary` | Residual below \f$10^{-10}\f$ m/s with a storage curve and with an open boundary |
 | `MomentumGeometry.WindShearUsesSurfaceContactAreaAndActualTopStorage`, `MomentumGeometry.BottomDragUsesBedContactAreaAndPreservesVectorDirection` | The surface and bed rows of (5-10) to \f$10^{-12}\f$ |
+| `MomentumGeometry.BottomDragUsesTheExternalFrictionDepth` | (5-12) on the tapered column with the conveyance depth 2.483899 m: the bed-layer velocity decays by 0.380334 to \f$10^{-12}\f$ (0.418409 with the column depth) |
 | `verification/scenarios.cpp`: internal seiche, lock exchange | Animated comparisons with two-layer theory and gravity-current theory |
 
 ## 5.12 Source map

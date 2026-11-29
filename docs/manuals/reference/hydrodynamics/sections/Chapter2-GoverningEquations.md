@@ -52,12 +52,13 @@ At the bed \f$z = b\f$ there is no flow through the bed and the shear stress is 
 
 \f[
 \rho_0 \nu \frac{\partial \mathbf{u}}{\partial z} = \rho_0 C_b \Vert \mathbf{u}_b \Vert \mathbf{u}_b,
-\qquad C_b = \frac{g\, n_M^2}{H^{1/3}} \qquad (z = b),
+\qquad C_b = \frac{g\, n_M^2}{h_f^{1/3}} \qquad (z = b),
 \f]
 
 where \f$\mathbf{u}_b\f$ is the velocity of the bottom layer (m/s), \f$n_M\f$ is Manning's roughness
-(s/m^(1/3), `manningN`, default 0.03, or the mesh package `roughness` per face), and
-\f$H = \eta - b\f$ is the column depth (m). Lateral boundaries are reflective walls unless an open
+(s/m^(1/3), `manningN`, default 0.03, or the mesh package `roughness` per face),
+\f$H = \eta - b\f$ is the column depth (m), and \f$h_f\f$ the friction depth: \f$H\f$, or with a
+storage curve the conveyance depth of Chapter 9, the same depth the external friction uses. Lateral boundaries are reflective walls unless an open
 boundary is configured (@ref fvq_hydro_ref_ch11_boundaries "Chapter 11"). Scalars have no flux
 through the walls, the bed or the surface except where a source, a heat flux or a boundary supplies
 one.

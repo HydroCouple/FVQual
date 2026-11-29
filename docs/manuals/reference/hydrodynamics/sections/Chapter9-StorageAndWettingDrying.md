@@ -111,7 +111,8 @@ show what it means:
   rises by about \f$(1/0.386)^{4/3} \approx 3.6\f$.
 
 \f$h_c\f$ is used only when it exceeds the dry depth. Continuity, the pressure flux and the wave
-speeds still use \f$H\f$, and the internal mode's bed drag (5-12) uses the column depth \f$H\f$.
+speeds still use \f$H\f$. The internal mode's bed drag (5-12) uses the same friction depth, at the
+start-of-step surface.
 
 ## 9.5 The external Courant limit with storage
 
