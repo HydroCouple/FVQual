@@ -22,6 +22,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <numbers>
 #include <numeric>
 #include <vector>
 
@@ -700,6 +701,65 @@ TEST(Barotropic, StableTimeStepFollowsTheCflCondition)
     const double expected  = options.cflNumber * area / (perimeter * celerity);
 
     EXPECT_NEAR(solver.stableTimeStep(), expected, 1.0e-9 * expected);
+}
+
+TEST(Barotropic, CoriolisRotatesAUniformFlowInertially)
+{
+    // With every exterior edge transmissive, a uniform flow over a flat bed is
+    // an exact steady state, so rotation alone acts on it: an inertial
+    // oscillation, turning the velocity clockwise (f > 0) at angular rate f
+    // without changing its speed. The option did not exist; the depth-mean
+    // flow felt no rotation at all.
+    constexpr double kCoriolis = 1.0e-4;
+    constexpr double kSpeed    = 0.1;
+
+    HorizontalMesh mesh;
+    std::string    message;
+
+    ASSERT_TRUE(mesh.build(Testing::basinGrid(8, 8, 800.0, 800.0), message)) << message;
+    for (double &bed : mesh.faceBed())
+        bed = -10.0;
+
+    BarotropicOptions options = frictionlessOptions();
+    options.coriolis          = kCoriolis;
+
+    BarotropicSolver solver;
+
+    ASSERT_TRUE(solver.initialize(mesh, options, message)) << message;
+    solver.setUniformSurface(0.0);
+
+    std::vector<int64_t> exterior;
+    for (int64_t e = 0; e < mesh.edgeCount(); ++e)
+        if (mesh.edgeRightFace()[static_cast<size_t>(e)] == FVQual::Mesh::kNoFace)
+            exterior.push_back(e);
+
+    BarotropicSolver::BoundaryCondition open;
+    open.type = BarotropicSolver::BoundaryType::Transmissive;
+    ASSERT_GE(solver.addBoundary(open, exterior, message), 0) << message;
+
+    const std::vector<double> u(static_cast<size_t>(mesh.faceCount()), kSpeed);
+    const std::vector<double> v(u.size(), 0.0);
+    ASSERT_TRUE(solver.setVelocity(u, v, message)) << message;
+
+    const double period = 2.0 * std::numbers::pi / kCoriolis;
+
+    ASSERT_TRUE(solver.advance(0.25 * period, message)) << message;
+
+    for (int64_t c = 0; c < solver.columnCount(); ++c)
+    {
+        EXPECT_NEAR(solver.velocityX()[static_cast<size_t>(c)], 0.0, 1.0e-4);
+        EXPECT_NEAR(solver.velocityY()[static_cast<size_t>(c)], -kSpeed, 1.0e-4);
+    }
+
+    ASSERT_TRUE(solver.advance(0.75 * period, message)) << message;
+
+    for (int64_t c = 0; c < solver.columnCount(); ++c)
+    {
+        const size_t i = static_cast<size_t>(c);
+        EXPECT_NEAR(std::hypot(solver.velocityX()[i], solver.velocityY()[i]), kSpeed,
+                    1.0e-9 * kSpeed);
+        EXPECT_NEAR(solver.velocityX()[i], kSpeed, 1.0e-4);
+    }
 }
 
 TEST(Barotropic, EachSubstepForcedUpToTheFloorIsCountedOnce)

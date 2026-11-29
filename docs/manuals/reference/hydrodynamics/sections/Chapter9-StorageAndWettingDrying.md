@@ -88,7 +88,7 @@ below \f$10^{-10}\f$ m/s while water is pushed in at one end).
 Manning drag goes as \f$H^{-4/3}\f$, and the external mode's depth \f$H = \eta - b\f$ is the depth at
 the column's deepest point. Almost none of a natural section is that deep, so using \f$H\f$
 underestimates friction, most where the curve is steepest. For a column with a curve, the friction
-term (4-14) uses the **conveyance depth**: the single depth that gives the section's total Manning
+term (4-15) uses the **conveyance depth**: the single depth that gives the section's total Manning
 conveyance, for a wide section with width \f$dA/dz\f$ at elevation \f$z\f$ and depth \f$\eta - z\f$
 over it:
 
@@ -115,7 +115,7 @@ speeds still use \f$H\f$, and the internal mode's bed drag (5-12) uses the colum
 
 ## 9.5 The external Courant limit with storage
 
-With a curve, the area in (4-15) is the mean plan area of the water held,
+With a curve, the area in (4-16) is the mean plan area of the water held,
 \f$\min\left( A(\eta), \mathcal{V}(\eta)/H \right)\f$, instead of the surface area. A column 20 m deep
 can hold a small fraction of 20 m times its surface area; the source records that a step sized on the surface area drained
 narrow columns within one step under strong wind

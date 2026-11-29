@@ -37,8 +37,8 @@ does the following:
 4. **Continuity and flux update.** Depth and momentum are advanced by the flux divergence and the
    column source; withdrawals remove momentum with the water (§4.2, below); a negative depth is set to
    zero.
-5. **Forcing and friction** (§4.5): wind stress, body acceleration, then semi-implicit Manning
-   friction. A column at or below the dry depth gets zero momentum and no forcing.
+5. **Forcing and friction** (§4.5): wind stress, body acceleration, Coriolis rotation, then
+   semi-implicit Manning friction. A column at or below the dry depth gets zero momentum and no forcing.
 6. **Primitive reconstruction** (§4.6): clamp, dry cut-off, new surface.
 7. **Accumulate** each edge's volume, advance the clock, record diagnostics.
 
@@ -150,7 +150,8 @@ After the flux update, each column with \f$H_i > h_{\mathrm{dry}}\f$ receives, i
 |---|---|---|---|
 | \f[(H\bar{\mathbf{u}})_i \leftarrow (H\bar{\mathbf{u}})_i + \Delta t\, \frac{\vec{\tau}_{s,i}}{\rho_0}\f] | Surface wind stress | (4-12) | |
 | \f[(H\bar{\mathbf{u}})_i \leftarrow (H\bar{\mathbf{u}})_i + \Delta t\, H_i\, \bar{\mathbf{a}}_{bc,i}\f] | Depth-distributed body acceleration | (4-13) | |
-| \f[D_i = \frac{g\, n_{M,i}^2 \Vert \bar{\mathbf{u}}_i \Vert}{h_{f,i}^{4/3}}, \qquad (H\bar{\mathbf{u}})_i \leftarrow \frac{(H\bar{\mathbf{u}})_i}{1 + \Delta t\, D_i}\f] | Semi-implicit Manning friction | (4-14) | |
+| \f[\begin{pmatrix} H\bar u \\ H\bar v \end{pmatrix}_i \leftarrow \frac{1}{1 + \alpha^2} \begin{pmatrix} 1 - \alpha^2 & 2\alpha \\ -2\alpha & 1 - \alpha^2 \end{pmatrix} \begin{pmatrix} H\bar u \\ H\bar v \end{pmatrix}_i, \qquad \alpha = \tfrac{1}{2} f \Delta t\f] | Coriolis rotation, trapezoidal | (4-14) | |
+| \f[D_i = \frac{g\, n_{M,i}^2 \Vert \bar{\mathbf{u}}_i \Vert}{h_{f,i}^{4/3}}, \qquad (H\bar{\mathbf{u}})_i \leftarrow \frac{(H\bar{\mathbf{u}})_i}{1 + \Delta t\, D_i}\f] | Semi-implicit Manning friction | (4-15) | |
 
 \f$\vec{\tau}_s\f$ is the wind stress (Pa): the scalar `windStressX/Y` of the options, or a per-column
 array set with `setWindStress`, which the internal mode always uses (Chapter 11). \f$\rho_0\f$ is
@@ -161,7 +162,16 @@ stress is not folded into the body acceleration: a body force is multiplied by t
 \f$H\f$, so \f$\tau/(\rho_0 H^n)\f$ applied that way would become \f$\tau H/(\rho_0 H^n)\f$ during the
 subcycle, a stress that grows as the column deepens.
 
-In (4-14) \f$\bar{\mathbf{u}}_i\f$ is the velocity after the flux, wind and body updates, \f$n_{M,i}\f$ the
+(4-14) is the trapezoidal rule for \f$d(H\bar u)/dt = fH\bar v\f$, \f$d(H\bar v)/dt = -fH\bar u\f$, with
+\f$f\f$ the Coriolis parameter (`BarotropicOptions::coriolis`, 1/s, default 0; the internal mode passes
+its own `coriolis`). The matrix is orthogonal, so it turns the transport without changing its
+magnitude: an inertial oscillation keeps its amplitude, where forward Euler would multiply it by
+\f$\sqrt{1 + (f\Delta t)^2}\f$ every substep. Its phase lags the exact rotation by about
+\f$(f\Delta t)^3/12\f$ rad per substep. The rotation commutes with the isotropic friction factor of
+(4-15), so their order does not matter. It is skipped when \f$f = 0\f$, which leaves such runs
+bit-identical to runs without the term.
+
+In (4-15) \f$\bar{\mathbf{u}}_i\f$ is the velocity after the flux, wind, body and Coriolis updates, \f$n_{M,i}\f$ the
 column's Manning coefficient (default 0.03 s/m^(1/3), overridden per column by `setManning`) and
 \f$h_{f,i}\f$ the friction depth: \f$H_i\f$ for a prismatic column, or the conveyance depth
 \f$h_{c,i}\f$ of Chapter 9 when the column has a storage curve and \f$h_c > h_{\mathrm{dry}}\f$. The
@@ -199,7 +209,7 @@ boundary edges included, which is conservative — and takes the most restrictiv
 
 | | | | |
 |---|---|---|---|
-| \f[\Delta t_e = C^e_r \min_{i\ \mathrm{wet}} \frac{A^{\mathrm{hold}}_i}{\sum_{e \in i} L_e\left( \vert u_{n,i} \vert + \sqrt{g H_i} \right)}\f] | External Courant limit | (4-15) | |
+| \f[\Delta t_e = C^e_r \min_{i\ \mathrm{wet}} \frac{A^{\mathrm{hold}}_i}{\sum_{e \in i} L_e\left( \vert u_{n,i} \vert + \sqrt{g H_i} \right)}\f] | External Courant limit | (4-16) | |
 
 \f$C^e_r\f$ is `BarotropicOptions::cflNumber` (default 0.45, which leaves headroom for wetting
 fronts; valid range (0, 1]). \f$A^{\mathrm{hold}}_i = A_i\f$ for a prismatic column. With a storage
@@ -229,7 +239,7 @@ to the right face, computed from the reconstructed depths. The solver accumulate
 
 | | | | |
 |---|---|---|---|
-| \f[\mathcal{V}^{\mathrm{acc}}_e = \sum_{\mathrm{substeps}} \Phi_e\, \Delta t, \qquad T^{\mathrm{acc}} = \sum_{\mathrm{substeps}} \Delta t\f] | Accumulated edge volume and interval | (4-16) | |
+| \f[\mathcal{V}^{\mathrm{acc}}_e = \sum_{\mathrm{substeps}} \Phi_e\, \Delta t, \qquad T^{\mathrm{acc}} = \sum_{\mathrm{substeps}} \Delta t\f] | Accumulated edge volume and interval | (4-17) | |
 
 `resetFluxAccumulation()` clears both at the start of every internal step, so at its end
 \f$\mathcal{V}^{\mathrm{acc}}_e / T^{\mathrm{acc}}\f$ is the time-averaged transport the external mode
@@ -248,6 +258,7 @@ fluxes would not do: the gravity wave the subcycle resolves largely cancels over
 | `cflNumber` | \f$C^e_r\f$ | 0.45 | default, not configurable |
 | `minTimeStep`, `maxTimeStep` | | \f$10^{-6}\f$ s, 60 s | defaults, not configurable |
 | `windStressX`, `windStressY` | \f$\tau_x, \tau_y\f$ | 0 Pa | replaced by the per-column stress the internal mode sets every step |
+| `coriolis` | \f$f\f$ | 0 1/s | `InternalModeOptions::coriolis` (C API `coriolis`) |
 | `frictionEnabled` | | true | true |
 
 The standalone external solver also accepts per-column storage curves (`setHypsography`; under the
@@ -279,7 +290,10 @@ process budget instead.
 - **First order** in space (piecewise-constant states, no MUSCL reconstruction of depth) and in time
   (forward Euler). The Ritter dam-break front trails the analytical front and the lag does not shrink
   with refinement; the depth error away from the front converges at first order.
-- **No Coriolis, no horizontal viscosity, no differential advection** (Chapter 2).
+- **No horizontal viscosity, no differential advection** (Chapter 2).
+- **Rotation without geostrophic balance.** The hydrostatic reconstruction keeps a lake at rest
+  exact, but no state in which the Coriolis force balances a surface slope is preserved exactly; a
+  geostrophic current drifts at the scheme's truncation error.
 - **Storage curves correct continuity and friction only.** The momentum flux, the pressure flux and
   the wave speed still use the depth at the column's bed and the plan area; there is no sub-grid or
   porosity formulation and no bank-pressure term. This is defensible where storage and buoyancy
@@ -300,7 +314,8 @@ process budget instead.
 | `Barotropic.WindSetupIsReachedFromRestOverAShoalingBed` | Setup over a shoal within 35% of \f$\tau L \ln(H_d/H_s)/(\rho_0 g (H_d - H_s))\f$, depths bounded throughout |
 | `Barotropic.AnImpulsiveGustOverATaperingBasinDoesNotEmptyIt` | The storage-limited Courant step keeps a tapering basin wet under a 0.25 Pa gust |
 | `Barotropic.RitterDamBreakConvergesToTheAnalyticSolution` | Error falls with refinement (more than 2× over 4× refinement, below 5% at the finest), depth stays non-negative, front never runs ahead of theory |
-| `Barotropic.StableTimeStepFollowsTheCflCondition` | (4-15) for still water: \f$0.45 A / (\mathrm{perimeter}\cdot\sqrt{gH})\f$ |
+| `Barotropic.CoriolisRotatesAUniformFlowInertially` | (4-14): a uniform 0.1 m/s flow with transmissive edges points the other way across the basin after a quarter of an inertial period (to \f$10^{-4}\f$ m/s) and keeps its speed to \f$10^{-9}\f$ relative after a full one |
+| `Barotropic.StableTimeStepFollowsTheCflCondition` | (4-16) for still water: \f$0.45 A / (\mathrm{perimeter}\cdot\sqrt{gH})\f$ |
 | `Barotropic.AdvanceLandsExactlyOnTheTargetTime` | Trimmed last substep |
 | `Barotropic.FrictionDissipatesFlowAndStaysStable` | \f$n_M = 0.2\f$ damps the peak speed below 30% of a frictionless control |
 | `MacDonald.*` (4 tests) | A manufactured steady profile over a sloping bed with Manning friction: the exact profile is a fixed point (0.57 mm on 2 m), is recovered from a flat start, and converges under refinement |
@@ -314,7 +329,7 @@ process budget instead.
 | Substep and order | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::step` |
 | Edge pass, reconstruction, corrections, gather | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::accumulateFluxes` |
 | HLLC and physical flux | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `hllc`, `physicalFlux` (file-local) |
-| Wind, body force, friction | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::applySourceTerms` |
+| Wind, body force, Coriolis, friction | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::applySourceTerms` |
 | Positivity and dry cut-off | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::reconstructPrimitives` |
 | Courant limit | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::stableTimeStep`, `advance` |
 | Storage curve, conveyance depth | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `storageArea`, `storageVolume`, `stageFromStorage`, `conveyanceDepth` |

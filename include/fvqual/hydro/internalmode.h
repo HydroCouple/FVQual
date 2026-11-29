@@ -93,6 +93,10 @@ struct FVQual_EXPORT InternalModeOptions
     /*!
      * \brief Coriolis parameter (1/s). Zero for reservoirs small enough to
      *        ignore rotation; set to 2 Ω sin(latitude) for large lakes.
+     *
+     * It rotates both the shear (the internal predictor) and the depth mean
+     * (passed to the external mode), each by the trapezoidal rule, which turns
+     * an inertial oscillation without changing its amplitude.
      */
     double coriolis = 0.0;
 

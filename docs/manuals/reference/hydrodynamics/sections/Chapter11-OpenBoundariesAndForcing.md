@@ -74,7 +74,7 @@ A sudden stage drop drives a rarefaction whose boundary discharge is known exact
 
 **Accounting.** Each boundary's volume rate on the last external substep is
 `boundaryFlux(index)` (m³/s, positive into the domain); the volume over an internal step comes from
-the accumulated edge volumes (4-16). Per-boundary discharges and stages can be changed during a run
+the accumulated edge volumes (4-17). Per-boundary discharges and stages can be changed during a run
 (`setBoundaryDischarge`, refused when negative; `setBoundaryStage`), which is how schedules apply.
 
 **Configuration.** Each boundary lists its exterior edges by zero-based node pairs (`node_pairs`).
@@ -161,15 +161,16 @@ it and a wind-driven circulation that the same basin without the series does not
 ## 11.6 Coriolis {#fvq_hydro_ch11_coriolis}
 
 The Coriolis parameter \f$f\f$ (1/s; `InternalModeOptions::coriolis` and `FVQ_Options::coriolis`;
-default 0; no composition key) enters only the internal momentum predictor (5-9), explicitly:
-\f$\partial u/\partial t \mathrel{+}= f v\f$, \f$\partial v/\partial t \mathrel{-}= f u\f$. Set
+default 0; no composition key) enters the internal momentum predictor (5-9) and the external
+forcing (4-14): \f$\partial u/\partial t \mathrel{+}= f v\f$, \f$\partial v/\partial t \mathrel{-}= f u\f$,
+both by the trapezoidal rule. Set
 \f$f = 2\Omega\sin\phi\f$ with \f$\Omega = 7.2921\times10^{-5}\f$ rad/s and \f$\phi\f$ the latitude:
 \f$1.03\times10^{-4}\f$ s⁻¹ at 45° N, negative in the southern hemisphere. Rotation matters when the
 basin is wider than the internal Rossby radius \f$c_i / f\f$, with \f$c_i\f$ the internal wave speed:
-for \f$c_i = 0.3\f$ m/s at 45° that is about 3 km. Because the external mode has no Coriolis term and
-the mode adjustment replaces the depth mean, rotation acts on the departure from the depth mean only;
-forward Euler amplifies an undamped inertial oscillation by \f$\sqrt{1 + (f\Delta t)^2}\f$ per step
-(1.00045 at \f$f\Delta t = 0.03\f$). No test exercises a nonzero \f$f\f$.
+for \f$c_i = 0.3\f$ m/s at 45° that is about 3 km. Both the depth mean and the shear rotate, and
+the trapezoidal rule keeps an inertial oscillation's amplitude where forward Euler would grow it by
+\f$\sqrt{1 + (f\Delta t)^2}\f$ per step (1.00045 at \f$f\Delta t = 0.03\f$). Its phase error is about
+\f$(f\Delta t)^3/12\f$ rad per step.
 
 ## 11.7 Operation schedules {#fvq_hydro_ch11_schedules}
 
@@ -272,7 +273,8 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
   sheltering coefficient in the core (the DeGray driver applies its own), and no atmospheric pressure
   forcing.
 - Enabling meteorology through `met_air_temperature` alone imposes the default 2 m/s wind.
-- Coriolis acts only on the internal shear and is integrated by forward Euler.
+- Coriolis has no composition key. The external scheme does not preserve geostrophic balance
+  exactly (Chapter 4).
 
 ## 11.11 Verification
 
@@ -292,6 +294,7 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
 | `MeshQualification.OpenBoundaryClosesWaterAndSpeciesBudgetsAcrossCellTypes` | Budgets close through a boundary on triangle, quad and mixed meshes |
 | `WindStress.*` (5 tests) | (11-4): magnitude by hand, quadratic in speed, rotation by direction, still air, one wind driving heat and momentum |
 | `Barotropic.SteadyWindSetupIsHeldAgainstTheAnalyticSlope` | The setup balance of §11.8 in the external mode |
+| `Barotropic.CoriolisRotatesAUniformFlowInertially`, `InternalMode.CoriolisReachesTheDepthMean`, `MomentumGeometry.CoriolisTurnsTheShearWithoutAmplifyingIt` | §11.6: inertial rotation of the depth mean and the shear without amplification |
 | `verification/scenarios.cpp`: open-boundary rarefaction, radiating versus reflecting | Animated comparisons |
 | `docs.example.hydro-wind-setup` | The example of §11.8 |
 
@@ -306,5 +309,6 @@ reported by the external solver, which is how the internal mode finds the edges 
 | Boundary sources and composition | [internalmode.cpp](../../../../../src/hydro/internalmode.cpp) | `InternalModeSolver::bindOpenBoundaries`, `refreshBoundarySources`, `applyBoundaryComposition`, `setBoundaryValue` |
 | Wind stress | [heatbudget.cpp](../../../../../src/hydro/heatbudget.cpp), [columnphysics.h](../../../../../include/fvqual/hydro/columnphysics.h) | `windStress`, `ColumnPhysics::wind` |
 | Per-column stress, Coriolis | [internalmode.cpp](../../../../../src/hydro/internalmode.cpp) | `InternalModeSolver::step` (stage 7), `advanceMomentum` |
+| Coriolis in the depth mean | [barotropicsolver.cpp](../../../../../src/hydro/barotropicsolver.cpp) | `BarotropicSolver::applySourceTerms` |
 | Schedules | [internalmode.cpp](../../../../../src/hydro/internalmode.cpp), [operationsconfiguration.cpp](../../../../../src/forcing/operationsconfiguration.cpp) | `applyOperationControls`, `nextOperationTime`; `Forcing::configureOperations` |
 | Meteorology fields and defaults | [forcingfield.h](../../../../../include/fvqual/forcing/forcingfield.h) | @ref FVQual::Forcing::MeteorologyField |

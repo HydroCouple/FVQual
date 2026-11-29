@@ -103,20 +103,19 @@ the depth-averaged velocity (m/s) and \f$\mathcal{S}\f$ a volumetric source per 
 | | | | |
 |---|---|---|---|
 | \f[\frac{\partial H}{\partial t} + \nabla_h \cdot (H \bar{\mathbf{u}}) = \mathcal{S}\f] | Depth-integrated continuity | (2-8) | |
-| \f[\frac{\partial (H\bar{\mathbf{u}})}{\partial t} + \nabla_h \cdot \left(H \bar{\mathbf{u}} \bar{\mathbf{u}} + \frac{1}{2} g H^2 \mathbf{I}\right) = -g H \nabla_h b + \frac{\vec{\tau}_s}{\rho_0} - g n_M^2 \frac{\Vert \bar{\mathbf{u}} \Vert \bar{\mathbf{u}}}{H^{1/3}} + H \bar{\mathbf{a}}_{bc} + \mathcal{S}_{\mathrm{out}} \bar{\mathbf{u}}\f] | Depth-integrated momentum | (2-9) | |
+| \f[\frac{\partial (H\bar{\mathbf{u}})}{\partial t} + \nabla_h \cdot \left(H \bar{\mathbf{u}} \bar{\mathbf{u}} + \frac{1}{2} g H^2 \mathbf{I}\right) = -g H \nabla_h b - f\, \hat{\mathbf{k}} \times H\bar{\mathbf{u}} + \frac{\vec{\tau}_s}{\rho_0} - g n_M^2 \frac{\Vert \bar{\mathbf{u}} \Vert \bar{\mathbf{u}}}{H^{1/3}} + H \bar{\mathbf{a}}_{bc} + \mathcal{S}_{\mathrm{out}} \bar{\mathbf{u}}\f] | Depth-integrated momentum | (2-9) | |
 
-\f$\mathbf{I}\f$ is the identity tensor. \f$\bar{\mathbf{a}}_{bc}\f$ (m/s²) is the
+\f$\mathbf{I}\f$ is the identity tensor and \f$\hat{\mathbf{k}}\f$ the upward unit vector, so
+\f$-f\hat{\mathbf{k}} \times H\bar{\mathbf{u}} = (fH\bar v, -fH\bar u)\f$, the depth integral of the
+Coriolis terms of (2-2) and (2-3). \f$\bar{\mathbf{a}}_{bc}\f$ (m/s²) is the
 thickness-weighted depth mean of the baroclinic acceleration of (2-7), handed from the internal mode
 at the start of each step and held fixed through the subcycle. \f$\mathcal{S}_{\mathrm{out}} \le 0\f$ is the
 withdrawal part of \f$\mathcal{S}\f$: water that leaves carries its momentum with it, while an inflow carries
 none and dilutes the local momentum.
 
-Equation (2-9) omits four terms that a full depth integration of (2-2) and (2-3) produces, and the
-omissions are part of the formulation:
+Equation (2-9) differs in three ways from a full depth integration of (2-2) and (2-3), and the
+differences are part of the formulation:
 
-- **Coriolis.** The external mode has no Coriolis term. Rotation acts only on the three-dimensional
-  velocity, and the mode adjustment then replaces its depth mean with the external velocity, so a
-  nonzero \f$f\f$ affects only the departure from the depth mean.
 - **Horizontal viscosity.** The external mode has none; \f$\nu_h\f$ acts on the three-dimensional
   velocity only (Chapter 8).
 - **Differential advection.** The depth integral of \f$\mathbf{u}\mathbf{u}\f$ differs from
@@ -250,7 +249,7 @@ and still measures about 0.011 m/s of spurious velocity).
 - One sigma layering for the whole domain. There are no z-levels and no hybrid z-sigma coordinate.
 - The number of layers is fixed; in very shallow columns the layers become very thin, or equal
   when \f$H < K \Delta z_{\min}\f$.
-- The external equations (2-9) omit Coriolis, horizontal viscosity and differential advection.
+- The external equations (2-9) omit horizontal viscosity and differential advection.
 - A composition can neither stretch the layers nor change the minimum thickness.
 
 ## 2.9 Verification

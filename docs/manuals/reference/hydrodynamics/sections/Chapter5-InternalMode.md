@@ -109,14 +109,22 @@ interior edge \f$e\f$ (m³/s) and \f$j\f$ the neighbor:
 |---|---|---|---|
 | \f[\mathcal{A}^h_{i,k} = \sum_{e \in i,\ F^{\mathrm{out}}_{e,k} < 0} \left( -F^{\mathrm{out}}_{e,k} \right) (u_{j,k} - u_{i,k})\f] | Horizontal advection, upwind, advective form | (5-7) | |
 | \f[\mathcal{A}^v_{i,k} = \left[ -\omega_{i,k} A_i \right]^{+} (u_{i,k-1} - u_{i,k}) + \left[ \omega_{i,k+1} A_i \right]^{+} (u_{i,k+1} - u_{i,k})\f] | Vertical advection (\f$[x]^+ = \max(x, 0)\f$; terms dropped at the surface and bed) | (5-8) | |
-| \f[u^{*}_{i,k} = u^n_{i,k} + \Delta t \left[ \frac{\mathcal{A}^h + \mathcal{A}^v + \mathcal{D}^h}{V_{i,k}} + a_{bc,x} + f\, v^n_{i,k} \right], \quad v^{*}_{i,k} = v^n_{i,k} + \Delta t \left[ \frac{\cdots}{V_{i,k}} + a_{bc,y} - f\, u^n_{i,k} \right]\f] | Predictor | (5-9) | |
+| \f[u^{*}_{i,k} = u^n_{i,k} + \Delta t \left[ R_u + \tfrac{f}{2} \left( v^n_{i,k} + v^{*}_{i,k} \right) \right], \quad v^{*}_{i,k} = v^n_{i,k} + \Delta t \left[ R_v - \tfrac{f}{2} \left( u^n_{i,k} + u^{*}_{i,k} \right) \right], \quad R_u = \frac{\mathcal{A}^h + \mathcal{A}^v + \mathcal{D}^h}{V_{i,k}} + a_{bc,x}\f] | Predictor | (5-9) | |
 
-and the same for \f$v\f$. Only inflow through a face changes the cell's velocity, toward the velocity
+with \f$\mathcal{A}\f$ and \f$\mathcal{D}^h\f$ of (5-7) and (5-8) and the same for \f$v\f$ in \f$R_v\f$. Only inflow through a face changes the cell's velocity, toward the velocity
 of the water arriving, so a uniform velocity field is unchanged by advection regardless of the
 divergence of the breathing layers. \f$\mathcal{D}^h\f$ is the horizontal viscosity term of
 @ref fvq_hydro_ref_ch8_horizontal_diffusion "Chapter 8" (zero by default). \f$f\f$ is the Coriolis
-parameter (`coriolis`, default 0 1/s; set \f$2\Omega\sin\phi\f$ for a large lake), applied with
-forward Euler.
+parameter (`coriolis`, default 0 1/s; set \f$2\Omega\sin\phi\f$ for a large lake). The Coriolis term
+is trapezoidal with the other rates held, and (5-9) is solved in closed form: with
+\f$\alpha = \tfrac{1}{2} f\Delta t\f$,
+\f$u^* = [(1-\alpha^2)u^n + 2\alpha v^n + \Delta t(R_u + \alpha R_v)]/(1+\alpha^2)\f$ and
+\f$v^* = [(1-\alpha^2)v^n - 2\alpha u^n + \Delta t(R_v - \alpha R_u)]/(1+\alpha^2)\f$. An inertial
+oscillation keeps its amplitude, where forward Euler would grow it by \f$\sqrt{1 + (f\Delta t)^2}\f$
+a step (10% per inertial period at 45° N with 300 s steps). The external mode rotates the depth mean
+by the same rule (4-14), and the depth mean of the internal term is the term of the depth mean, so
+the mode adjustment removes no rotation. With \f$f = 0\f$ the predictor is the explicit
+\f$u^* = u^n + \Delta t R_u\f$.
 
 **Implicit vertical viscosity, wind and bed drag.** Each column then solves one tridiagonal system
 per velocity component, backward Euler in the vertical exchange:
@@ -168,7 +176,7 @@ adjusted velocities, and corrects it to the transport the external mode delivere
 | \f[q^{0}_{e,k} = \left[ \frac{\mathbf{u}_{L,k} + \mathbf{u}_{R,k}}{2} \cdot \mathbf{n}_e \right] \bar h_{e,k}\, L_e, \qquad \bar h_{e,k} = \frac{\Delta z_{L,k} + \Delta z_{R,k}}{2}\f] | Raw layer flux | (5-14) | |
 | \f[q_{e,k} = q^{0}_{e,k} + \left( Q_e - \sum_{m} q^{0}_{e,m} \right) \frac{\bar h_{e,k}}{\sum_m \bar h_{e,m}}, \qquad Q_e = \frac{\mathcal{V}^{\mathrm{acc}}_e}{T^{\mathrm{acc}}}\f] | Reconciled layer flux | (5-15) | |
 
-\f$Q_e\f$ is the time-averaged external transport (4-16). The deficit is distributed in proportion to
+\f$Q_e\f$ is the time-averaged external transport (4-17). The deficit is distributed in proportion to
 layer thickness, which is a uniform velocity correction across the depth, so the vertical shear the
 internal mode computed survives. Boundary edges carry \f$q_{e,k} = 0\f$; water crossing an open
 boundary enters the cells as a placed source (Chapter 11).
@@ -300,10 +308,6 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
 - **Hydrostatic.** No non-hydrostatic closure exists.
 - **First-order momentum advection** with the previous step's fluxes; the raw layer flux (5-14) uses
   the arithmetic mean of the two cells' velocities.
-- **Coriolis** is explicit forward Euler, which amplifies an undamped inertial oscillation by
-  \f$\sqrt{1 + (f\Delta t)^2}\f$ per step, and it acts on the three-dimensional velocity only: the
-  mode adjustment replaces the depth mean with the external velocity, which feels no rotation. No
-  test exercises a nonzero \f$f\f$.
 - **Thickness-weighted means.** In a tapered column (5-13) and (5-15) enforce the
   rectangular-section mean, not the volume mean.
 - **Bed drag depth.** The internal drag (5-12) uses the column depth \f$H\f$, while the external
@@ -329,6 +333,7 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
 | `InternalMode.TwoLayerSeichePeriodMatchesLinearTheory` | Period \f$2L/\sqrt{g' h_1 h_2 / H}\f$ within 15% (measured bias about +8% with MUSCL transport, +19% with upwind) |
 | `InternalMode.LockExchangeFrontSpeedMatchesGravityCurrentTheory` | Front speed \f$0.5\sqrt{g' H}\f$ within 35% (measured about −19%) |
 | `InternalMode.TimeStepAccountsForHorizontalDensityContrast` | A lock exchange's first step is below 30 s |
+| `InternalMode.CoriolisReachesTheDepthMean`, `MomentumGeometry.CoriolisTurnsTheShearWithoutAmplifyingIt` | A uniform flow rotates in the depth mean (\f$\bar v = -0.1\f$ m/s after a quarter inertial period, to \f$10^{-4}\f$), and a shear keeps its amplitude to \f$10^{-12}\f$ over 200 steps of 300 s (forward Euler gave 0.11037 for 0.1) |
 | `InternalMode.AGustOverAStratifiedTaperingReservoirDoesNotDrainAColumn` | DeGray's day-96.75 gust sequence over a tapering stratified basin leaves every column wet |
 | `InternalMode.ALaterallyAveragedBasinOverturnsHarderThanAWideOne` | A one-cell-wide basin carries more heat below the thermocline under wind than a wide one |
 | `Hypsography.ModeConsistencyHoldsOnAHypsographicMesh`, `BoundaryTransport.ModeConsistencySurvivesAnOpenBoundary` | Residual below \f$10^{-10}\f$ m/s with a storage curve and with an open boundary |

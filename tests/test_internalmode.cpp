@@ -24,8 +24,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <numbers>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -815,6 +817,60 @@ TEST(InternalMode, InitialDepthMeanVelocitySurvivesTheFirstStep)
 
         EXPECT_NEAR(mean / depth, 0.1, 1.0e-12) << "column " << c;
         EXPECT_NEAR(model.state.ubar[static_cast<size_t>(c)], 0.1, 1.0e-12) << "column " << c;
+    }
+}
+
+TEST(InternalMode, CoriolisReachesTheDepthMean)
+{
+    // The external mode owns the depth mean and had no Coriolis term, so the
+    // mode adjustment replaced the rotated depth mean with an unrotated one:
+    // a uniform flow kept its direction for ever. With transmissive exterior
+    // edges a uniform flow is an exact state, and after a quarter of an
+    // inertial period it must point the other way across the basin.
+    constexpr double kCoriolis = 1.0e-4;
+
+    HorizontalMesh  horizontal;
+    LayeredMesh     layered;
+    SpeciesRegistry registry;
+    StateStore      state;
+    std::string     message;
+
+    ASSERT_TRUE(horizontal.build(FVQual::Testing::basinGrid(8, 8, 800.0, 800.0), message))
+        << message;
+    for (double &bed : horizontal.faceBed())
+        bed = -10.0;
+
+    SigmaSpec spec;
+    spec.layerCount        = 4;
+    spec.minLayerThickness = 0.0;
+    ASSERT_TRUE(layered.build(horizontal, spec, 0.0, message)) << message;
+    ASSERT_GE(registry.addTemperature(10.0, message), 0) << message;
+    state.allocate(layered, registry);
+    std::fill(state.u.begin(), state.u.end(), 0.1);
+
+    InternalModeOptions options = quietOptions();
+    options.coriolis            = kCoriolis;
+
+    InternalModeSolver solver;
+    ASSERT_TRUE(solver.initialize(layered, state, registry, options, message)) << message;
+
+    std::vector<int64_t> exterior;
+    for (int64_t e = 0; e < horizontal.edgeCount(); ++e)
+        if (horizontal.edgeRightFace()[static_cast<size_t>(e)] == FVQual::Mesh::kNoFace)
+            exterior.push_back(e);
+
+    FVQual::Hydro::BarotropicSolver::BoundaryCondition open;
+    open.type = FVQual::Hydro::BarotropicSolver::BoundaryType::Transmissive;
+    ASSERT_GE(solver.external().addBoundary(open, exterior, message), 0) << message;
+    ASSERT_TRUE(solver.bindOpenBoundaries(FVQual::Forcing::Placement::Uniform, message))
+        << message;
+
+    ASSERT_TRUE(solver.advance(0.25 * 2.0 * std::numbers::pi / kCoriolis, message)) << message;
+
+    for (int64_t c = 0; c < layered.columnCount(); ++c)
+    {
+        EXPECT_NEAR(state.ubar[static_cast<size_t>(c)], 0.0, 1.0e-4) << "column " << c;
+        EXPECT_NEAR(state.vbar[static_cast<size_t>(c)], -0.1, 1.0e-4) << "column " << c;
     }
 }
 

@@ -303,9 +303,6 @@ with the configured gravity as well (Chapter 10).
 - **Three-dimensional wetting and drying.** Every column must be wet when the internal mode starts,
   and a column whose surface reaches its bed stops the run (Chapter 9). The external solver alone
   handles wet and dry cells.
-- **Rotation of the depth-mean flow.** The Coriolis term appears only in the three-dimensional
-  momentum; the external mode has none, so the depth-averaged velocity feels no rotation
-  (Chapters 5 and 11).
 - **Sub-grid momentum for storage curves.** A storage curve corrects continuity and the friction
   depth, not the momentum flux or the bank pressure (Chapter 9).
 - **Salinity in compositions.** The equation of state supports salinity, but a composition has no key

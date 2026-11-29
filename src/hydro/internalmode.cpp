@@ -167,6 +167,7 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
     externalOptions.manningN        = options.manningN;
     externalOptions.windStressX     = options.windStressX;
     externalOptions.windStressY     = options.windStressY;
+    externalOptions.coriolis        = options.coriolis;
     externalOptions.frictionEnabled = true;
 
     // Outlet works rate orifices and pipes with the same gravity.
@@ -830,19 +831,34 @@ void InternalModeSolver::advanceMomentum(double dt)
 
             const double inverseVolume = 1.0 / volume;
 
-            double rateU = (advectionU + diffusionU) * inverseVolume +
-                           m_accelerationX[cell];
-            double rateV = (advectionV + diffusionV) * inverseVolume +
-                           m_accelerationY[cell];
+            const double rateU = (advectionU + diffusionU) * inverseVolume +
+                                 m_accelerationX[cell];
+            const double rateV = (advectionV + diffusionV) * inverseVolume +
+                                 m_accelerationY[cell];
 
             if (m_options.coriolis != 0.0)
             {
-                rateU += m_options.coriolis * state.v[cell];
-                rateV -= m_options.coriolis * state.u[cell];
-            }
+                // Trapezoidal rotation with the other explicit rates held:
+                // u* - u = dt R_u + (f dt / 2)(v + v*), and its v twin, solved
+                // in closed form. Forward Euler grew an inertial oscillation by
+                // sqrt(1 + (f dt)^2) a step, 10% per inertial period at 45° N
+                // with 300 s steps.
+                const double alpha = 0.5 * m_options.coriolis * dt;
+                const double scale = 1.0 / (1.0 + alpha * alpha);
+                const double keep  = 1.0 - alpha * alpha;
+                const double u     = state.u[cell];
+                const double v     = state.v[cell];
 
-            m_workU[cell] = state.u[cell] + dt * rateU;
-            m_workV[cell] = state.v[cell] + dt * rateV;
+                m_workU[cell] =
+                    (keep * u + 2.0 * alpha * v + dt * (rateU + alpha * rateV)) * scale;
+                m_workV[cell] =
+                    (keep * v - 2.0 * alpha * u + dt * (rateV - alpha * rateU)) * scale;
+            }
+            else
+            {
+                m_workU[cell] = state.u[cell] + dt * rateU;
+                m_workV[cell] = state.v[cell] + dt * rateV;
+            }
         }
     }
 

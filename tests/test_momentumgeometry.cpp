@@ -4,6 +4,7 @@
 #include "testmeshes.h"
 #include <gtest/gtest.h>
 #include <cmath>
+#include <numbers>
 
 namespace {
 struct Column {
@@ -100,6 +101,25 @@ TEST(MomentumGeometry, PrismaticViscosityRetainsTheAnalyticLimit) {
     std::string message;
     ASSERT_TRUE(column.solver.step(10,message)) << message;
     EXPECT_NEAR(column.state.u[0]-column.state.u[1],4./3.,1e-12);
+}
+
+TEST(MomentumGeometry, CoriolisTurnsTheShearWithoutAmplifyingIt) {
+    // One column has no edges, so no advection or baroclinic term; uniform
+    // 10 degC and no background viscosity leave no mixing; a zero depth mean
+    // keeps the external mode and the mode adjustment out. Only rotation acts,
+    // and 200 steps of 300 s make one inertial period. Forward Euler grew the
+    // amplitude by sqrt(1 + (f dt)^2) a step, to 0.11037 here.
+    Column column;
+    FVQual::Hydro::InternalModeOptions options;
+    options.manningN=0; options.backgroundViscosity=0;
+    options.coriolis=2*std::numbers::pi/(200*300.);
+    ASSERT_NO_FATAL_FAILURE(column.build(options,false));
+    column.state.u={.1,-.1}; column.state.v={0,0};
+    std::string message;
+    for (int n=0;n<200;++n) ASSERT_TRUE(column.solver.step(300,message)) << message;
+    EXPECT_NEAR(std::hypot(column.state.u[0],column.state.v[0]),.1,1e-13);
+    EXPECT_NEAR(column.state.u[0],.1,1e-5);
+    EXPECT_NEAR(column.state.u[1],-.1,1e-5);
 }
 
 TEST(MomentumGeometry, StableScalarAndViscosityScalesAreIndependent) {

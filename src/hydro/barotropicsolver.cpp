@@ -1173,6 +1173,21 @@ void BarotropicSolver::applySourceTerms(double dt)
             m_hv[i] += dt * m_h[i] * m_bodyAccelerationY[i];
         }
 
+        if (m_options.coriolis != 0.0)
+        {
+            // Trapezoidal rotation: orthogonal, so it turns the transport
+            // without changing its magnitude. It commutes with the isotropic
+            // friction factor below, so the order of the two does not matter.
+            const double alpha  = 0.5 * m_options.coriolis * dt;
+            const double scale  = 1.0 / (1.0 + alpha * alpha);
+            const double keep   = 1.0 - alpha * alpha;
+            const double hu     = m_hu[i];
+            const double hv     = m_hv[i];
+
+            m_hu[i] = (keep * hu + 2.0 * alpha * hv) * scale;
+            m_hv[i] = (keep * hv - 2.0 * alpha * hu) * scale;
+        }
+
         if (!m_options.frictionEnabled)
             continue;
 

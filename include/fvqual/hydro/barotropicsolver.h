@@ -94,6 +94,16 @@ struct FVQual_EXPORT BarotropicOptions
     double windStressX = 0.0; //!< Surface wind stress, x (Pa).
     double windStressY = 0.0; //!< Surface wind stress, y (Pa).
 
+    /*!
+     * \brief Coriolis parameter f (1/s), positive in the northern hemisphere.
+     *
+     * Rotates the depth-integrated transport, d(Hu)/dt = f Hv and
+     * d(Hv)/dt = -f Hu, by the trapezoidal rule: an orthogonal map that keeps
+     * the magnitude of Hu exactly, where forward Euler grows it by
+     * sqrt(1 + (f dt)²) every step.
+     */
+    double coriolis = 0.0;
+
     bool frictionEnabled = true; //!< Apply bed friction.
 };
 
