@@ -178,19 +178,22 @@ TEST(ReservoirContract, AnInitialVelocityKeepsItsDepthMean) {
     double mean=0;for(double value:u)mean+=value/double(u.size());
     EXPECT_GT(mean,.09);
 }
-TEST(ReservoirContract, ABenthicInventoryIsTheStoresOwn) {
-    // A bed store declared in a volumetric unit is published with inventory_<id>.
-    // That summed value x cell volume over every layer, each holding the initial
-    // value, while the store's budget terms used value x bed area; the two must
-    // agree. Two prismatic columns, 100 m2 of bed each: 2 g/m3 x 200 m2 = 0.4 kg,
-    // where the old sum gave 2 x 1000 m3 = 2 kg.
-    FVQualComponent c("bed");
-    assign(c,"geometry_counts",{2,2});assign(c,"geometry_values",{20.,10.,5.,10.,1.,2.});
-    assign(c,"reaction_deck",{{"schema","fvqual.operations/1.0"},{"section","reaction_deck"},
-        {"value","[species]\nsed g/m3 2 benthic\n"}});
-    c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Initialized);
-    c.prepare();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
-    const double inventory=values(*output(c,"inventory_sed"))[0];
-    EXPECT_NEAR(inventory,.4,1e-12);
-    EXPECT_NEAR(inventory,FVQual::Forcing::processBudgetValues(c.solver(),c.registry()).at("budget_sed_initial"),1e-12);
+TEST(ReservoirContract, ABenthicStoreInAConcentrationUnitIsRefused) {
+    // A bed store is mass per unit area. Declared in g/m3 it was published with a
+    // kg inventory_ output and converted as a water concentration; the deck now
+    // refuses it, and the same store in g/m2 loads.
+    for (const std::string units : {"g/m3","g/m2"}) {
+        SCOPED_TRACE(units);
+        FVQualComponent c("bed");
+        assign(c,"geometry_counts",{2,2});assign(c,"geometry_values",{20.,10.,5.,10.,1.,2.});
+        assign(c,"reaction_deck",{{"schema","fvqual.operations/1.0"},{"section","reaction_deck"},
+            {"value","[species]\nsed "+units+" 2 benthic\n"}});
+        c.initialize();
+        if (units=="g/m3") { EXPECT_EQ(c.status(),IModelComponent::ComponentStatus::Failed); continue; }
+        ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Initialized);
+        c.prepare();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
+        // Two prismatic 100 m2 beds at 2 g/m2: 0.4 kg in the store's ledger.
+        EXPECT_NEAR(FVQual::Forcing::processBudgetValues(c.solver(),c.registry()).at("budget_sed_initial"),.4,1e-12);
+        EXPECT_EQ(output(c,"inventory_sed"),nullptr);
+    }
 }

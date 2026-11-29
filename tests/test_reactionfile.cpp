@@ -393,6 +393,7 @@ TEST(ReactionFile, MalformedInputIsRefusedWithALineNumber)
         {"[SPECIES]\n   X g/m3\n", "2", "initial value"},
         {"[SPECIES]\n   X g/m3 1.0\n   X g/m3 2.0\n", "3", "twice"},
         {"[SPECIES]\n   X g/m3 nonsense\n", "2", "nonsense"},
+        {"[SPECIES]\n   X g/m3 1.0\n   SED g/m3 1.0 BENTHIC\n", "3", "mass per unit area"},
         {"[CONSTANTS]\n   k\n", "2", "name and a value"},
         {"[CONSTANTS]\n   k 1/\n", "2", "expression"},
         {"[CONSTANTS]\n   k other*2\n", "2", "variables"},

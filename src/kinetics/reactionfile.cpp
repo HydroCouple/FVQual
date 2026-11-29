@@ -236,6 +236,18 @@ bool ReactionFile::parse(std::istream &input, const std::string &origin,
                         return fail("'" + parts[3] + "' is not a species qualifier; "
                                     "expected BENTHIC");
 
+                    // A bed store is mass per unit area. Accepted in a
+                    // concentration unit it was published and converted as a
+                    // water concentration, which it is not.
+                    for (const char *volumetric : {"kg/m3", "mg/L", "g/m3", "ug/L", "mg/m3"})
+                    {
+                        if (entry.units == volumetric)
+                            return fail("benthic species '" + entry.id +
+                                        "' is mass per unit area, but '" + entry.units +
+                                        "' is a concentration; use an areal unit such as "
+                                        "g/m2 or kg/m2");
+                    }
+
                     entry.benthic = true;
                 }
 

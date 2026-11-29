@@ -618,6 +618,7 @@ Each message here is printed as `<origin>:<line>: <message>`.
 | `a species needs an id, units and initial value` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | A `[SPECIES]` line has fewer than three fields. |
 | `a species takes at most four fields` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | A `[SPECIES]` line has more than four fields. Units and identifiers cannot contain spaces. |
 | `'<word>' is not a species qualifier; expected BENTHIC` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | The fourth field of a `[SPECIES]` line is not `BENTHIC` (any case). |
+| `benthic species '<id>' is mass per unit area, but '<units>' is a concentration; use an areal unit such as g/m2 or kg/m2` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | A `BENTHIC` line declares `kg/m3`, `mg/L`, `g/m3`, `ug/L` or `mg/m3`. A bed store is mass per unit area: declare it in `g/m2` or `kg/m2`. |
 | `species '<id>' is declared twice` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | Two `[SPECIES]` lines share an id (case-sensitive). |
 | `a constant needs a name and a value, with no spaces inside the value` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | A `[CONSTANTS]` line does not have exactly two fields. Write an expression value without spaces (`0.23/86400`). |
 | `a rate law needs a species, a scope and an expression` | `src/kinetics/reactionfile.cpp`, `ReactionFile::parse` | A `[RATES]` line has fewer than three fields. The scope is required. |

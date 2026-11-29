@@ -899,8 +899,8 @@ Remarks:
 - Each deck species is published as a layered field in its declared units. Species in `kg/m3`,
   `mg/L`, `g/m3`, `ug/L` or `mg/m3` also get `inventory_<id>` and `accepted_<id>` in kg; a species
   in any other unit is published as declared, with its dimensions marked undeclared. Every
-  `inventory_<id>` is the solver's inventory, the one the budget terms of Chapter 4 use, so for a
-  `BENTHIC` species it is the store's value times its bed area, not a water-column sum. (The
+  `inventory_<id>` is the solver's inventory, the one the budget terms of Chapter 4 use. A
+  `BENTHIC` species is areal, so it has budget terms but no `inventory_<id>`. (The
   component also publishes an age species in `days`, but no composition input declares one.)
 - The argument writes itself back to a composition as `{"@uri": ...}`.
 
@@ -3039,7 +3039,7 @@ Format: `id units initial [BENTHIC]`
 | `id` | name | Species identifier. Must be unique, and is used by rate laws, `concentrations` objects and outputs. |
 | `units` | text | Concentration units. `kg/m3`, `mg/L`, `g/m3`, `ug/L` and `mg/m3` are converted to kg in inventories and budgets; `kg/m2` and `g/m2` are converted for budgets; any other text is kept as a label, and the species' outputs and budgets are marked `dimensions undeclared` in their own basis (units × m³ or × m²). |
 | `initial` | number | Initial value everywhere. |
-| `BENTHIC` | keyword | Optional, any case. Makes the species a bed store: areal (mass per m² of the column's bed interface, its plan area on a prismatic column), not transported, held in each column's bottom cell. |
+| `BENTHIC` | keyword | Optional, any case. Makes the species a bed store: areal (mass per m² of the column's bed interface, its plan area on a prismatic column), not transported, held in each column's bottom cell. A concentration unit (`kg/m3`, `mg/L`, `g/m3`, `ug/L`, `mg/m3`) is refused. |
 
 Remarks:
 - A species ID must contain only letters, digits, `_` and `-`, must not start with `__hc_`,
@@ -3052,7 +3052,9 @@ Remarks:
 
 Messages:
 `a species needs an id, units and initial value`; `a species takes at most four fields`;
-`'<token>' is not a species qualifier; expected BENTHIC`; `species '<id>' is declared twice`;
+`'<token>' is not a species qualifier; expected BENTHIC`;
+`benthic species '<id>' is mass per unit area, but '<units>' is a concentration; use an areal unit such as g/m2 or kg/m2`;
+`species '<id>' is declared twice`;
 `species '<id>' is already registered`;
 `species identifier is unsafe or collides with a reservoir output: <id>`.
 
