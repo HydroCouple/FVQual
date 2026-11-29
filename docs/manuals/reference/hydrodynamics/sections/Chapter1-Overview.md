@@ -272,14 +272,14 @@ coefficient named in this volume. Composition keys are documented in
 |---|---|---|---|---|---|
 | Gravitational acceleration | \f$g\f$ | 9.80665 m/s² | — | `gravity` | |
 | Boussinesq reference density | \f$\rho_0\f$ | 1000 kg/m³ | — | `referenceDensity` | |
-| Coriolis parameter | \f$f\f$ | 0 1/s | — | `coriolis` | |
-| Neutral eddy viscosity | \f$\nu_0\f$ | 10⁻² m²/s | — | `neutralViscosity` | |
-| Background viscosity | \f$\nu_b\f$ | 10⁻⁶ m²/s | — | `backgroundViscosity` | |
-| Background diffusivity | \f$K_b\f$ | 10⁻⁷ m²/s | — | `backgroundDiffusivity` | |
-| Convective mixing | \f$K_c\f$ | 0.1 m²/s | — | `convectiveMixing` | |
+| Coriolis parameter | \f$f\f$ | 0 1/s | `coriolis_parameter_s_inv` | `coriolis` | |
+| Neutral eddy viscosity | \f$\nu_0\f$ | 10⁻² m²/s | `neutral_viscosity_m2_s` | `neutralViscosity` | |
+| Background viscosity | \f$\nu_b\f$ | 10⁻⁶ m²/s | `background_viscosity_m2_s` | `backgroundViscosity` | |
+| Background diffusivity | \f$K_b\f$ | 10⁻⁷ m²/s | `background_diffusivity_m2_s` | `backgroundDiffusivity` | |
+| Convective mixing | \f$K_c\f$ | 0.1 m²/s | `convective_mixing_m2_s` | `convectiveMixing` | |
 | Stable-mixing multipliers | \f$s_\nu, s_K\f$ | 1, 1 | — | — | `stableViscosityScale`, `stableDiffusivityScale` |
 | Two-equation closure switch | — | off | — | — | `useTurbulenceClosure` |
-| Horizontal viscosity | \f$\nu_h\f$ | 0 | — | `horizontalViscosity` | |
+| Horizontal viscosity | \f$\nu_h\f$ | 0 | `horizontal_viscosity_m2_s` | `horizontalViscosity` | |
 | Horizontal diffusivity | \f$K_h\f$ | 0 | `horizontal_diffusivity_m2_s` | `horizontalDiffusivity` | |
 | Bed roughness (Manning) | \f$n_M\f$ | 0.03 s/m^(1/3) | mesh package `roughness` per face | `manningN` | `setManning` |
 | Uniform wind stress | \f$\tau_x, \tau_y\f$ | 0 Pa | meteorology section (replaces it) | `windStressX/Y` | |

@@ -210,7 +210,9 @@ joined by "; ".
 | `conditional_species_derivatives needs one value: 0 or 1` | `initializeArguments` | The flag has another value or length. |
 | `epoch_julian_day requires one value` | `initializeArguments` | The epoch array is empty or longer than one. |
 | `layer_count requires one value` | `readReservoirArguments` | `layer_count` holds more or fewer than one value. |
-| `<argument> requires one finite value` | `readReservoirArguments` | `duration_s`, `coupling_interval_s`, `horizontal_diffusivity_m2_s` or `maximum_time_step_s` holds more or fewer than one value. |
+| `<argument> requires one finite value` | `readReservoirArguments` | `duration_s`, `coupling_interval_s`, `horizontal_diffusivity_m2_s`, `maximum_time_step_s` or one of the hydrodynamic coefficients of 2.2.25 holds more or fewer than one value, or a value that is not finite. |
+| `coriolis_parameter_s_inv must not exceed 2 Omega = 1.4584e-4 1/s in magnitude (f = 2 Omega sin(latitude), not the latitude)` | `readReservoirArguments` | \|f\| is above twice Earth's rotation rate, its value at a pole; usually a latitude given in degrees. Give f = 2Ω sin(latitude) in 1/s. |
+| `<argument> must be nonnegative` | `readReservoirArguments` | `horizontal_viscosity_m2_s`, `neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s` or `convective_mixing_m2_s` is negative. |
 | `layer_count disagrees with sigma_interfaces` | `readReservoirArguments` | Both are given and `sigma_interfaces` does not have `layer_count` + 1 values. |
 | `<argument> has an incompatible shape` | `readReservoirArguments` | An initial-state argument has a length other than those allowed: `initial_surface_elevation_m` 1 or one per column; `initial_temperature_c` 1, one per layer or one per cell; the velocities 1 or one per cell (2.2.12 to 2.2.14). |
 | `<argument> must be finite` | `readReservoirArguments` | An initial-state value is not finite; only a host that sets values directly can cause it. |

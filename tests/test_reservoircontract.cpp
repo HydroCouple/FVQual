@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <tuple>
 using namespace HydroCouple;
 using namespace HydroCouple::SDK;
 using namespace HydroCouple::SDK::IO;
@@ -195,6 +196,35 @@ TEST(ReservoirContract, ABenthicStoreInAConcentrationUnitIsRefused) {
         // Two prismatic 100 m2 beds at 2 g/m2: 0.4 kg in the store's ledger.
         EXPECT_NEAR(FVQual::Forcing::processBudgetValues(c.solver(),c.registry()).at("budget_sed_initial"),.4,1e-12);
         EXPECT_EQ(output(c,"inventory_sed"),nullptr);
+    }
+}
+TEST(ReservoirContract, HydrodynamicKeysReachTheSolverOptions) {
+    FVQualComponent c("keys");configure(c);
+    assign(c,"coriolis_parameter_s_inv",{1e-4});assign(c,"horizontal_viscosity_m2_s",{.5});
+    assign(c,"neutral_viscosity_m2_s",{5e-3});assign(c,"background_viscosity_m2_s",{2e-6});
+    assign(c,"background_diffusivity_m2_s",{2e-7});assign(c,"convective_mixing_m2_s",{.05});
+    c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Initialized);
+    c.prepare();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
+    const auto &o=c.solver().options();
+    EXPECT_EQ(o.coriolis,1e-4);EXPECT_EQ(o.horizontalViscosity,.5);EXPECT_EQ(o.neutralViscosity,5e-3);
+    EXPECT_EQ(o.backgroundViscosity,2e-6);EXPECT_EQ(o.backgroundDiffusivity,2e-7);EXPECT_EQ(o.convectiveMixing,.05);
+    // Coriolis reaches the depth mean too (C1).
+    EXPECT_EQ(c.solver().external().options().coriolis,1e-4);
+}
+TEST(ReservoirContract, HydrodynamicKeysRefuseInvalidValues) {
+    using J=nlohmann::json;
+    const std::vector<std::tuple<std::string,J,std::string>> cases{
+        {"coriolis_parameter_s_inv",J::array({1e-3}),"coriolis_parameter_s_inv must not exceed 2 Omega"},
+        {"coriolis_parameter_s_inv",J::array({-45.}),"not the latitude"},
+        {"neutral_viscosity_m2_s",J::array({-1e-3}),"neutral_viscosity_m2_s must be nonnegative"},
+        {"horizontal_viscosity_m2_s",J::array({-1.}),"horizontal_viscosity_m2_s must be nonnegative"},
+        {"convective_mixing_m2_s",J::array({.05,.06}),"convective_mixing_m2_s requires one finite value"}};
+    for (const auto &[id,value,text] : cases) {
+        SCOPED_TRACE(id);
+        FVQualComponent c("bad");configure(c);assign(c,id,value);
+        c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Failed);
+        ASSERT_FALSE(c.errors().empty());
+        EXPECT_NE(c.errors().back().message.find(text),std::string::npos)<<c.errors().back().message;
     }
 }
 TEST(ReservoirContract, InitializeRehearsesPreparationWithoutOperations) {

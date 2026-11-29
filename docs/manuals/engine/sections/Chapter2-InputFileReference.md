@@ -196,7 +196,7 @@ arguments fall into seven kinds:
 
 | Kind | Arguments | Accepted payloads |
 | --- | --- | --- |
-| Numeric array | `geometry_counts`, `geometry_values`, `layer_count`, `sigma_interfaces`, `duration_s`, `coupling_interval_s`, `maximum_time_step_s`, `horizontal_diffusivity_m2_s`, `epoch_julian_day`, `initial_surface_elevation_m`, `initial_temperature_c`, `initial_velocity_x_m_s`, `initial_velocity_y_m_s`, `conditional_species_derivatives` | `{"values": [v0, v1, ...]}`; a bare array `[v0, v1, ...]`; `{"@uri": "file.json"}` naming a file that holds either form; a binary sidecar `{"@ref": ...}` written by the SDK |
+| Numeric array | `geometry_counts`, `geometry_values`, `layer_count`, `sigma_interfaces`, `duration_s`, `coupling_interval_s`, `maximum_time_step_s`, `horizontal_diffusivity_m2_s`, `coriolis_parameter_s_inv`, `horizontal_viscosity_m2_s`, `neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s`, `convective_mixing_m2_s`, `epoch_julian_day`, `initial_surface_elevation_m`, `initial_temperature_c`, `initial_velocity_x_m_s`, `initial_velocity_y_m_s`, `conditional_species_derivatives` | `{"values": [v0, v1, ...]}`; a bare array `[v0, v1, ...]`; `{"@uri": "file.json"}` naming a file that holds either form; a binary sidecar `{"@ref": ...}` written by the SDK |
 | Identifier map | `conservative_species`, `reaction_constants` | `{"name": value, ...}`; `{"identifiers": ["a", "b"], "values": [1, 2]}`; `{"@uri": "file.json"}` naming a file that holds either form |
 | File reference | `kinetics_file`, `recorded_inflows` | `{"@uri": "path"}`; `{"values": ["path"]}`; `["path"]` |
 | Operations section | `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck`, `timeseries` | `{"schema": "fvqual.operations/1.0", "section": "<argument id>", "value": <value>}` inline, with exactly these three keys; or `{"@uri": "file.json"}` naming a file that holds that wrapper or the bare `value` |
@@ -336,7 +336,7 @@ text of each prefix).
 ## 2.2 Component Arguments {#fvq_engine_ch2_arguments}
 
 The FVQual component (`FVQualComponent`,
-[src/component/fvqualcomponent.cpp](../../../../src/component/fvqualcomponent.cpp)) declares 27
+[src/component/fvqualcomponent.cpp](../../../../src/component/fvqualcomponent.cpp)) declares 36
 arguments and two inputs. Arguments are set once, from `components[].arguments` in the
 composition, before the component initializes; inputs receive values from another component
 during the run. All of them are optional. This section gives one entry per argument and input;
@@ -368,6 +368,7 @@ below says which applies. Appendix A.3 (@ref fvq_engine_msg_component) lists the
 | `coupling_interval_s` | number array [1] | `geometry_values[4]` | s | @ref fvq_engine_arg_coupling_interval_s "2.2.8" |
 | `maximum_time_step_s` | number array [1] | 300 | s | @ref fvq_engine_arg_maximum_time_step_s "2.2.9" |
 | `horizontal_diffusivity_m2_s` | number array [1] | 0 | m²/s | @ref fvq_engine_arg_horizontal_diffusivity_m2_s "2.2.10" |
+| `coriolis_parameter_s_inv`, `horizontal_viscosity_m2_s`, `neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s`, `convective_mixing_m2_s` | number array [1] each | 0, 0, 10⁻², 10⁻⁶, 10⁻⁷, 0.1 | 1/s, then m²/s | @ref fvq_engine_arg_hydrodynamics "2.2.25" |
 | `epoch_julian_day` | number array [1] | 2440587.5 | day | @ref fvq_engine_arg_epoch_julian_day "2.2.11" |
 | `initial_surface_elevation_m` | number array [1 or faces] | 0, or bed plus package depth | m | @ref fvq_engine_arg_initial_surface_elevation_m "2.2.12" |
 | `initial_temperature_c` | number array [1, layers or cells] | `geometry_values[3]` | °C | @ref fvq_engine_arg_initial_temperature_c "2.2.13" |
@@ -1160,6 +1161,44 @@ Messages:
 `start_datetime '<text>' is not calendar text (YYYY-MM-DD HH:MM:SS or MM/DD/YYYY HH:MM:SS, UTC unless a zone is given)`;
 `end_datetime '<text>' is not calendar text (...)`; `end_datetime needs start_datetime`;
 `end_datetime must be after start_datetime`; `give end_datetime or duration_s, not both`.
+
+### 2.2.25 Arguments: hydrodynamic coefficients {#fvq_engine_arg_hydrodynamics}
+
+Purpose:
+Set the Coriolis parameter, the horizontal eddy viscosity of momentum and the coefficients of the
+Richardson-number vertical-mixing closure. Each defaults to the solver's compiled value, so a
+composition that omits them runs as before.
+
+Format:
+```json
+"coriolis_parameter_s_inv":    {"values": [9.37e-5]},
+"horizontal_viscosity_m2_s":   {"values": [0.5]},
+"neutral_viscosity_m2_s":      {"values": [0.005]},
+"background_viscosity_m2_s":   {"values": [1.0e-6]},
+"background_diffusivity_m2_s": {"values": [1.0e-7]},
+"convective_mixing_m2_s":      {"values": [0.1]}
+```
+
+Parameters:
+
+| Name | Type | Units | Default | Valid range | Required | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `coriolis_parameter_s_inv` | number | 1/s | 0 | \|f\| ≤ 2Ω = 1.4584×10⁻⁴ | no | f = 2Ω sin(latitude) on an f-plane, applied in both the internal and the external mode (solver option `coriolis`; Hydrodynamics Ch 11). |
+| `horizontal_viscosity_m2_s` | number | m²/s | 0 | ≥ 0 | no | Constant horizontal eddy viscosity of momentum (`horizontalViscosity`; Hydrodynamics Ch 8). |
+| `neutral_viscosity_m2_s` | number | m²/s | 10⁻² | ≥ 0 | no | Neutral eddy viscosity ν₀ of the Richardson closure (`neutralViscosity`; Hydrodynamics Table 7-1). |
+| `background_viscosity_m2_s` | number | m²/s | 10⁻⁶ | ≥ 0 | no | Background viscosity ν_b (`backgroundViscosity`). |
+| `background_diffusivity_m2_s` | number | m²/s | 10⁻⁷ | ≥ 0 | no | Background diffusivity K_b (`backgroundDiffusivity`). |
+| `convective_mixing_m2_s` | number | m²/s | 0.1 | ≥ 0 | no | Convective mixing K_c across a statically unstable interface (`convectiveMixing`). |
+
+Remarks:
+- f is the parameter, not the latitude: at 40° N, f = 9.37×10⁻⁵ 1/s. The bound refuses a latitude
+  given in degrees.
+- The four Richardson coefficients set the default vertical-mixing closure (Hydrodynamics Ch 7).
+- The `args-hydrodynamics` case runs with all six.
+
+Messages (initialization): `<argument> requires one finite value`;
+`coriolis_parameter_s_inv must not exceed 2 Omega = 1.4584e-4 1/s in magnitude (f = 2 Omega sin(latitude), not the latitude)`;
+`<argument> must be nonnegative`.
 
 ## 2.3 Mesh and Vertical Grid Inputs {#fvq_engine_ch2_meshes}
 

@@ -87,7 +87,7 @@ traces require \f$K_h = 0\f$ ("scalar trace requires upwind, zero horizontal dif
 ## 8.3 Horizontal momentum viscosity {#fvq_hydro_ch8_viscosity}
 
 When \f$\nu_h > 0\f$ (`InternalModeOptions::horizontalViscosity`; `FVQ_Options::horizontalViscosity`;
-no composition key), `advanceMomentum` applies the operator of §8.2 to the predicted velocities
+the composition key `horizontal_viscosity_m2_s`), `advanceMomentum` applies the operator of §8.2 to the predicted velocities
 \f$u^*\f$ and \f$v^*\f$ of (5-9), each on its own, after the explicit predictor and before the
 implicit vertical solve. It uses the start-of-step volumes and thicknesses, as the predictor does,
 and \f$\nu_h\f$ in place of \f$K_h\f$:

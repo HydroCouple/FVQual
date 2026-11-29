@@ -265,6 +265,12 @@ void FVQualComponent::createArguments()
     setting("initial_velocity_y_m_s","Initial y velocity: uniform or face-major cells",0,"m/s",1,-1);
     setting("horizontal_diffusivity_m2_s","Horizontal scalar diffusivity",0,"m2/s",2,-1);
     setting("maximum_time_step_s","Maximum internal time step",300,"s",0,1);
+    setting("coriolis_parameter_s_inv","Coriolis parameter f = 2 Omega sin(latitude)",m_options.coriolis,"1/s",0,-1);
+    setting("horizontal_viscosity_m2_s","Horizontal eddy viscosity",m_options.horizontalViscosity,"m2/s",2,-1);
+    setting("neutral_viscosity_m2_s","Richardson closure: neutral eddy viscosity",m_options.neutralViscosity,"m2/s",2,-1);
+    setting("background_viscosity_m2_s","Richardson closure: background (molecular) viscosity",m_options.backgroundViscosity,"m2/s",2,-1);
+    setting("background_diffusivity_m2_s","Richardson closure: background (molecular) diffusivity",m_options.backgroundDiffusivity,"m2/s",2,-1);
+    setting("convective_mixing_m2_s","Richardson closure: mixing across a statically unstable interface",m_options.convectiveMixing,"m2/s",2,-1);
     setting("sigma_interfaces","Optional normalized interfaces: surface 0 to bed 1",0,"1",0,0);
     auto massUnit = std::make_unique<HydroCouple::SDK::Unit>("kg/m3",1,0);
     massUnit->dimensionsInternal()->setPower(D::Mass,1);
@@ -477,7 +483,24 @@ bool FVQualComponent::readReservoirArguments(std::string &message)
     };
     if (!scalar("duration_s",m_endTime) || !scalar("coupling_interval_s",m_couplingInterval) ||
         !scalar("horizontal_diffusivity_m2_s",m_options.horizontalDiffusivity) ||
-        !scalar("maximum_time_step_s",m_options.maxTimeStep)) return false;
+        !scalar("maximum_time_step_s",m_options.maxTimeStep) ||
+        !scalar("coriolis_parameter_s_inv",m_options.coriolis) ||
+        !scalar("horizontal_viscosity_m2_s",m_options.horizontalViscosity) ||
+        !scalar("neutral_viscosity_m2_s",m_options.neutralViscosity) ||
+        !scalar("background_viscosity_m2_s",m_options.backgroundViscosity) ||
+        !scalar("background_diffusivity_m2_s",m_options.backgroundDiffusivity) ||
+        !scalar("convective_mixing_m2_s",m_options.convectiveMixing)) return false;
+    // |f| is at most twice Earth's rotation rate, at a pole; a latitude given in
+    // degrees would be thousands of times that.
+    if (!(std::abs(m_options.coriolis) <= 2.0 * 7.2921159e-5)) {
+        message="coriolis_parameter_s_inv must not exceed 2 Omega = 1.4584e-4 1/s in magnitude (f = 2 Omega sin(latitude), not the latitude)"; return false;
+    }
+    for (const auto &[id,value] : {std::pair{"horizontal_viscosity_m2_s",m_options.horizontalViscosity},
+                                   std::pair{"neutral_viscosity_m2_s",m_options.neutralViscosity},
+                                   std::pair{"background_viscosity_m2_s",m_options.backgroundViscosity},
+                                   std::pair{"background_diffusivity_m2_s",m_options.backgroundDiffusivity},
+                                   std::pair{"convective_mixing_m2_s",m_options.convectiveMixing}})
+        if (value<0) { message=std::string(id)+" must be nonnegative"; return false; }
     auto &sigma=*m_settings.at("sigma_interfaces");
     m_sigma = Mesh::SigmaSpec{}; m_sigma.layerCount=m_layerCount;
     if (sigma.supplied) {

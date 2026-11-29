@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "args-hydrodynamics", "caption": "Coriolis, horizontal viscosity and the Richardson-closure coefficients"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [3, 4]},
+      "geometry_values": {"values": [3000, 500, 20, 12, 600, 1800]},
+      "coriolis_parameter_s_inv":    {"values": [9.37e-5]},
+      "horizontal_viscosity_m2_s":   {"values": [0.5]},
+      "neutral_viscosity_m2_s":      {"values": [0.005]},
+      "background_viscosity_m2_s":   {"values": [1.0e-6]},
+      "background_diffusivity_m2_s": {"values": [1.0e-7]},
+      "convective_mixing_m2_s":      {"values": [0.1]}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/results.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

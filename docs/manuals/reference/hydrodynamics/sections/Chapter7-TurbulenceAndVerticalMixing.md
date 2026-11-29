@@ -64,7 +64,7 @@ order:
 | \f$s_\nu, s_K\f$ | stable-mixing multipliers | 1, 1 | `stableViscosityScale`, `stableDiffusivityScale` (native only) |
 
 *Table 7-1 Richardson-closure coefficients (`InternalModeOptions`; all but the multipliers are also
-`FVQ_Options` fields of the C API; none has a composition key).*
+`FVQ_Options` fields of the C API and composition keys, @ref fvq_engine_arg_hydrodynamics "Engine §2.2.25").*
 
 Mixing falls as the square of \f$1 + 5Ri\f$ for momentum and the cube for scalars, so a strong
 thermocline (\f$Ri \gg 1\f$) is left with nearly the background values — which is why the background
@@ -247,8 +247,9 @@ the @ref fvq_quality_reference_manual "Water Quality Reference Manual"; its use 
 
 ## 7.7 Inputs
 
-No mixing coefficient has a composition key. Table 7-1 lists the Richardson coefficients, all
-reachable through `FVQ_Options` except the two multipliers; Table 7-2 lists the
+Table 7-1 lists the Richardson coefficients, all reachable through `FVQ_Options` and, as
+`neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s` and
+`convective_mixing_m2_s`, through a composition, except the two multipliers; Table 7-2 lists the
 \f$k\f$–\f$\varepsilon\f$ coefficients, reachable by no public path. The closure switch is native only.
 The wind stress that drives the surface friction velocity comes from the meteorology section or from
 `windStressX/Y` (Chapter 11); the bed roughness from `manningN` or the mesh package `roughness`.

@@ -167,7 +167,7 @@ it and a wind-driven circulation that the same basin without the series does not
 ## 11.6 Coriolis {#fvq_hydro_ch11_coriolis}
 
 The Coriolis parameter \f$f\f$ (1/s; `InternalModeOptions::coriolis` and `FVQ_Options::coriolis`;
-default 0; no composition key) enters the internal momentum predictor (5-9) and the external
+default 0; the composition key `coriolis_parameter_s_inv`) enters the internal momentum predictor (5-9) and the external
 forcing (4-14): \f$\partial u/\partial t \mathrel{+}= f v\f$, \f$\partial v/\partial t \mathrel{-}= f u\f$,
 both by the trapezoidal rule. Set
 \f$f = 2\Omega\sin\phi\f$ with \f$\Omega = 7.2921\times10^{-5}\f$ rad/s and \f$\phi\f$ the latitude:
@@ -278,8 +278,7 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
   sheltering coefficient in the core (the DeGray driver applies its own), and no atmospheric pressure
   forcing.
 - Enabling meteorology through `met_air_temperature` alone imposes the default 2 m/s wind.
-- Coriolis has no composition key. The external scheme does not preserve geostrophic balance
-  exactly (Chapter 4).
+- The external scheme does not preserve geostrophic balance exactly (Chapter 4).
 
 ## 11.11 Verification
 
