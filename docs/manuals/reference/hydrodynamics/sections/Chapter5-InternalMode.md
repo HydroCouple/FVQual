@@ -333,6 +333,8 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
 | `InternalMode.TwoLayerSeichePeriodMatchesLinearTheory` | Period \f$2L/\sqrt{g' h_1 h_2 / H}\f$ within 15% (measured bias about +8% with MUSCL transport, +19% with upwind) |
 | `InternalMode.LockExchangeFrontSpeedMatchesGravityCurrentTheory` | Front speed \f$0.5\sqrt{g' H}\f$ within 35% (measured about −19%) |
 | `InternalMode.TimeStepAccountsForHorizontalDensityContrast` | A lock exchange's first step is below 30 s |
+| `InternalMode.AStepForcedUpToTheFloorIsCounted` | A 12 s floor over the lock exchange's 9.3 s limit: three steps, three counted, `requestedTimeStep` below 12 s; none at the default floor |
+| `InternalMode.InitialDepthMeanVelocitySurvivesTheFirstStep`, `ReservoirContract.AnInitialVelocityKeepsItsDepthMean` | A uniform 0.1 m/s set before `initialize` keeps its depth mean through the first step (to \f$10^{-12}\f$ away from the end walls), in the solver and through the component |
 | `InternalMode.CoriolisReachesTheDepthMean`, `MomentumGeometry.CoriolisTurnsTheShearWithoutAmplifyingIt` | A uniform flow rotates in the depth mean (\f$\bar v = -0.1\f$ m/s after a quarter inertial period, to \f$10^{-4}\f$), and a shear keeps its amplitude to \f$10^{-12}\f$ over 200 steps of 300 s (forward Euler gave 0.11037 for 0.1) |
 | `InternalMode.AGustOverAStratifiedTaperingReservoirDoesNotDrainAColumn` | DeGray's day-96.75 gust sequence over a tapering stratified basin leaves every column wet |
 | `InternalMode.ALaterallyAveragedBasinOverturnsHarderThanAWideOne` | A one-cell-wide basin carries more heat below the thermocline under wind than a wide one |

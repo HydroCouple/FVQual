@@ -317,6 +317,7 @@ process budget instead.
 | `Barotropic.CoriolisRotatesAUniformFlowInertially` | (4-14): a uniform 0.1 m/s flow with transmissive edges points the other way across the basin after a quarter of an inertial period (to \f$10^{-4}\f$ m/s) and keeps its speed to \f$10^{-9}\f$ relative after a full one |
 | `Barotropic.StableTimeStepFollowsTheCflCondition` | (4-16) for still water: \f$0.45 A / (\mathrm{perimeter}\cdot\sqrt{gH})\f$ |
 | `Barotropic.AdvanceLandsExactlyOnTheTargetTime` | Trimmed last substep |
+| `Barotropic.EachSubstepForcedUpToTheFloorIsCountedOnce` | A 0.2 s floor over a 0.096 s Courant limit: five substeps, five counted, and a reporting call to `stableTimeStep()` counts none |
 | `Barotropic.FrictionDissipatesFlowAndStaysStable` | \f$n_M = 0.2\f$ damps the peak speed below 30% of a frictionless control |
 | `MacDonald.*` (4 tests) | A manufactured steady profile over a sloping bed with Manning friction: the exact profile is a fixed point (0.57 mm on 2 m), is recovered from a flat start, and converges under refinement |
 | `Conveyance.LakeAtRestStaysExactWithColumnVaryingStorageCurves`, `Hypsography.StillWaterStaysStillOnAHypsographicMesh` | Well-balancing with storage curves |
