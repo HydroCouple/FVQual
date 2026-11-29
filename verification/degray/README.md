@@ -974,3 +974,35 @@ observation update, SVD and figures. The library/driver/source and donor hashes
 are retained. General reservoir thermal/momentum, settling, geometry and
 coupled derivatives remain open, followed by clean CPU installation/platform
 and accessibility/release qualification. Plans remain local and uncommitted.
+
+## Hydrodynamics fixes — November 29
+
+The November 29 hydrodynamics changes (time-step floor count, initial depth-mean velocity,
+Coriolis in both modes, horizontal viscosity through the scalar operator, placement temperature,
+the benthic basis and the bed drag's friction depth) were measured on DeGray by running the
+`baseline` case with `--heat-audit` once on the code before them and once after, on the same
+inputs. This is a check of their effect, not a new registered study: the phase 5c tables above,
+and the Application Manual's table drawn from them, are unchanged.
+
+| 991 common points | Bias (°C) | RMSE (°C) | Reserved RMSE (°C) |
+| --- | ---: | ---: | ---: |
+| Before | +5.767 | 8.035 | 7.571 |
+| After | +5.750 | 8.013 | 7.568 |
+
+The run before the changes reproduces the phase 5c corrected-solver row (+5.77, 8.04, 7.57).
+At the casts the modeled temperature moves by 0.022 °C on average and 0.12 °C at most, which is
+the model's own reproducibility floor (about 0.1 °C, above). Both runs pass the numerical checks:
+no barotropic floor binding and a largest relative cell heat residual of 1.6e-9. Of the changes,
+only the bed drag's friction depth acts on DeGray (zero Coriolis and horizontal viscosity, no
+initial velocity, transfers, boundaries or kinetics). In the closed-basin `fvqual-circulation-review`
+cases it raises the bed dissipation of every tapered case by 15–17% and leaves the prismatic case
+identical, with impulse and energy residuals still near 1e-16.
+
+To repeat it, build `fvqual-degray` with `-DBUILD_SHARED_LIBS=ON` (the script fingerprints
+`build/src/libfvqual-core.dylib`) and run, into a fresh directory:
+
+```sh
+python3 verification/degray/seasonal_validation.py --driver build/apps/fvqual-degray \
+  --inputs /path/to/DeGray/InputFiles --observed /path/to/DeGray/prf_dam.npt \
+  --output tests/output/new_baseline --cases baseline --heat-audit --jobs 1
+```
