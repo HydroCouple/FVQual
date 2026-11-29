@@ -163,3 +163,17 @@ TEST(ReservoirContract, RelativeKineticsDeckPublishesDeclaredConcentrationAndKgI
     EXPECT_NEAR(values(*output(c,"inventory_X"))[0],2.,1e-12);c.update();
     EXPECT_NEAR(values(*output(c,"inventory_X"))[0],2.,1e-10);
 }
+TEST(ReservoirContract, AnInitialVelocityKeepsItsDepthMean) {
+    // A uniform 0.1 m/s in a closed 400 m basin fell to about 1e-5 m/s at the
+    // first record: the external mode started at rest and the first mode
+    // adjustment subtracted the depth mean.
+    FVQualComponent c("velocity");
+    assign(c,"geometry_counts",{4,3});assign(c,"geometry_values",{400.,50.,5.,10.,1.,2.});
+    assign(c,"initial_velocity_x_m_s",{.1});assign(c,"maximum_time_step_s",{1.});
+    c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Initialized);
+    c.prepare();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
+    c.update();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
+    const auto u=values(*output(c,"velocity_x"));ASSERT_EQ(u.size(),12u);
+    double mean=0;for(double value:u)mean+=value/double(u.size());
+    EXPECT_GT(mean,.09);
+}

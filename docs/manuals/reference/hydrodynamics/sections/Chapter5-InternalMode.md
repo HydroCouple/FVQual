@@ -155,6 +155,11 @@ with the new thicknesses. The external mode owns the depth-averaged transport; t
 owns only the shear about it. The state store's \f$\eta\f$, \f$\bar u\f$ and \f$\bar v\f$ are then
 copied from the external solver.
 
+A velocity in the state store before `initialize` (the component's `initial_velocity_x_m_s` and
+`initial_velocity_y_m_s`) has a depth mean of its own. `initialize` computes \f$\tilde u_i\f$ of (5-13)
+from it and starts the external mode at that velocity, so the first adjustment leaves it unchanged; a
+velocity set after `initialize` keeps only its departure from the external velocity.
+
 `computeLayerFluxes` then builds the flux through every interior edge in every layer from the
 adjusted velocities, and corrects it to the transport the external mode delivered:
 
@@ -299,11 +304,6 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
   \f$\sqrt{1 + (f\Delta t)^2}\f$ per step, and it acts on the three-dimensional velocity only: the
   mode adjustment replaces the depth mean with the external velocity, which feels no rotation. No
   test exercises a nonzero \f$f\f$.
-- **Initial depth-mean velocity is discarded.** The external mode starts at rest; the first mode
-  adjustment subtracts the depth mean of any initial three-dimensional velocity, so
-  `initial_velocity_x_m_s` and `initial_velocity_y_m_s` set only the departure from the depth mean.
-  A uniform 0.1 m/s initial velocity in a closed basin falls to about \f$10^{-5}\f$ m/s after the
-  first step.
 - **Thickness-weighted means.** In a tapered column (5-13) and (5-15) enforce the
   rectangular-section mean, not the volume mean.
 - **Bed drag depth.** The internal drag (5-12) uses the column depth \f$H\f$, while the external

@@ -85,7 +85,7 @@ struct Model
     template <typename BedFunction, typename TemperatureFunction>
     void build(int columns, int layers, double length, double width, BedFunction bed,
                TemperatureFunction temp, const InternalModeOptions &options,
-               bool withTracer = false)
+               bool withTracer = false, double initialU = 0.0)
     {
         std::string message;
 
@@ -120,6 +120,7 @@ struct Model
             {
                 const double z = 0.5 * (layered.z(c, k) + layered.z(c, k + 1));
                 state.speciesAt(temperature, layered.cell(c, k)) = temp(x, z);
+                state.u[static_cast<size_t>(layered.cell(c, k))] = initialU;
             }
         }
 
@@ -780,6 +781,41 @@ TEST(InternalMode, AStepForcedUpToTheFloorIsCounted)
 
     EXPECT_GT(control.solver.diagnostics().steps, 3);
     EXPECT_EQ(control.solver.diagnostics().clampedSteps, 0);
+}
+
+TEST(InternalMode, InitialDepthMeanVelocitySurvivesTheFirstStep)
+{
+    // A velocity set before initialize, as the component's
+    // initial_velocity_x_m_s is, has a depth mean that belongs to the external
+    // mode. Started at rest, the external mode handed the first mode adjustment
+    // a zero mean, and a uniform 0.1 m/s fell to about 1e-5 m/s.
+    Model model;
+    model.build(40, 4, 4000.0, 20.0, [](double) { return -5.0; },
+                [](double, double) { return 10.0; }, quietOptions(), false, 0.1);
+
+    std::string message;
+    ASSERT_TRUE(model.solver.step(5.0, message)) << message;
+
+    // A uniform flow has no flux divergence; only the end walls disturb it.
+    // The explicit external scheme carries their influence one column per
+    // substep, and 5 s takes about ten substeps of 0.53 s.
+    for (int64_t c = 10; c < 30; ++c)
+    {
+        double depth = 0.0;
+        double mean  = 0.0;
+
+        for (int k = 0; k < model.layered.layerCount(); ++k)
+        {
+            const size_t cell      = static_cast<size_t>(model.layered.cell(c, k));
+            const double thickness = model.layered.thickness()[cell];
+
+            depth += thickness;
+            mean  += thickness * model.state.u[cell];
+        }
+
+        EXPECT_NEAR(mean / depth, 0.1, 1.0e-12) << "column " << c;
+        EXPECT_NEAR(model.state.ubar[static_cast<size_t>(c)], 0.1, 1.0e-12) << "column " << c;
+    }
 }
 
 TEST(InternalMode, AdvanceLandsExactlyOnTheTargetTime)

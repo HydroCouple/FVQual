@@ -310,9 +310,6 @@ with the configured gravity as well (Chapter 10).
   depth, not the momentum flux or the bank pressure (Chapter 9).
 - **Salinity in compositions.** The equation of state supports salinity, but a composition has no key
   that names a salinity species, so composition runs use fresh water (Chapter 6).
-- **Initial depth-mean velocity.** The external mode always starts at rest, so the first mode
-  adjustment discards the depth mean of `initial_velocity_x_m_s` and `initial_velocity_y_m_s`; only
-  their departure from the depth mean survives (Chapter 5).
 
 ## 1.10 Verification overview
 

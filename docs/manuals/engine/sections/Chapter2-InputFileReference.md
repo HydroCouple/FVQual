@@ -561,7 +561,7 @@ Remarks:
 
 Example:
 The `args-initial-state` case (2.2.13) uses these interfaces; the cell volumes it records at 1 s
-are 6,019, 9,029 and 15,048 m³ in column 0, in the ratio 0.2 : 0.3 : 0.5.
+are 6,019, 9,028 and 15,047 m³ in column 0, in the ratio 0.2 : 0.3 : 0.5.
 
 Messages (initialization): `explicit layering needs at least 2 interfaces`;
 `sigma distribution must span [0, 1] exactly`;
@@ -767,21 +767,25 @@ temperature profile and a velocity per cell, on two columns of three uneven laye
 
 @verbinclude args-initial-state/case.json
 
-At the first record (1 s) the profile 20, 14, 8 °C appears in both columns and the cell velocities
-have begun to adjust to the 2 cm surface step:
+At the first record (1 s) the profile 20, 14, 8 °C appears in both columns. Column 0 keeps its
+initial velocities, each about 0.001 m/s lower, and column 1, which started at rest, has begun to
+move as the 2 cm surface step relaxes:
 
 ```text
-1,temperature,0,19.999756296864511
-1,temperature,1,13.999553295185052
-1,temperature,2,8.0000000839728322
-1,temperature,3,19.999999660873247
-1,temperature,4,14.000391911692192
-1,temperature,5,8.0001315331634828
-1,eta,0,0.019231852529523863
-1,eta,1,0.00076814747047571075
-1,velocity_x,0,0.013939818980976753
-1,velocity_x,1,0.0039406694934322204
-1,velocity_x,2,-0.0060588213849360742
+1,temperature,0,19.999756268645523
+1,temperature,1,13.999553239086156
+1,temperature,2,8.000000083983295
+1,temperature,3,19.999999658519627
+1,temperature,4,14.000391896372387
+1,temperature,5,8.0001315283330428
+1,eta,0,0.018739667010060579
+1,eta,1,0.0012603329899389948
+1,velocity_x,0,0.029031698532476467
+1,velocity_x,1,0.019032538449260828
+1,velocity_x,2,0.0090329370835026228
+1,velocity_x,3,0.0015517158411110874
+1,velocity_x,4,0.0015506471006940204
+1,velocity_x,5,0.0015495464800099946
 ```
 
 Messages (initialization): `initial_temperature_c has an incompatible shape`;
@@ -818,6 +822,9 @@ Parameters:
 Remarks:
 - The components are along the mesh's x and y axes.
 - There is no profile form: L values are refused unless L equals 1 or F × L.
+- Each column's thickness-weighted mean is the initial depth-averaged velocity of the external mode,
+  so a uniform initial flow keeps its speed; the layers' departures from that mean are the initial
+  shear.
 - A velocity that is not in balance with the surface slope adjusts within the first steps.
 
 Messages (initialization): `initial_velocity_x_m_s has an incompatible shape`,

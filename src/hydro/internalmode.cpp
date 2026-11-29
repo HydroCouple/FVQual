@@ -198,6 +198,43 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
         }
     }
 
+    // A velocity set before initialize (the component's initial_velocity_x/y
+    // settings) has a depth mean, and the external mode owns it. Started at
+    // rest, the external mode handed the first mode adjustment a zero mean,
+    // which subtracted the caller's. The weighting is the adjustment's own
+    // (5-13), so that first adjustment now changes nothing.
+    {
+        std::vector<double> meanU(static_cast<size_t>(mesh.columnCount()), 0.0);
+        std::vector<double> meanV(meanU.size(), 0.0);
+
+        for (int64_t c = 0; c < mesh.columnCount(); ++c)
+        {
+            double depth = 0.0;
+
+            for (int k = 0; k < mesh.layerCount(); ++k)
+            {
+                const size_t cell      = static_cast<size_t>(mesh.cell(c, k));
+                const double thickness = mesh.thickness()[cell];
+
+                depth += thickness;
+                meanU[static_cast<size_t>(c)] += thickness * state.u[cell];
+                meanV[static_cast<size_t>(c)] += thickness * state.v[cell];
+            }
+
+            if (depth > 0.0)
+            {
+                meanU[static_cast<size_t>(c)] /= depth;
+                meanV[static_cast<size_t>(c)] /= depth;
+            }
+        }
+
+        if (!m_external.setVelocity(meanU, meanV, message))
+            return false;
+
+        state.ubar = m_external.velocityX();
+        state.vbar = m_external.velocityY();
+    }
+
     const size_t cells      = static_cast<size_t>(mesh.cellCount());
     const size_t interfaces = static_cast<size_t>(mesh.interfaceSlotCount());
     const size_t edgeLayers = static_cast<size_t>(mesh.horizontal().edgeCount()) *
