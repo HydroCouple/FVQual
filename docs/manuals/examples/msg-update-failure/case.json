@@ -5,8 +5,7 @@
     "arguments": {
       "geometry_counts": {"values": [2, 2]},
       "geometry_values": {"values": [200, 50, 5, 10, 60, 60]},
-      "conservative_species": {"tracer": 0},
-      "recorded_inflows": {"@uri": "inflow_series.json"}
+      "kinetics_file": {"@uri": "stiff.rxn"}
     }
   }],
   "workflow": {"strategy": "time_stepped"}

@@ -1,0 +1,2 @@
+exit 1
+message recorded inflow interval 'event/0', row 0, declares no mass for species 'tracer'; declare mass, including zero, for every incoming species

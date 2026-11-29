@@ -1,0 +1,9 @@
+; A decay far too fast for the 60 s step: the reaction integration cannot
+; converge, which only the step itself can find out.
+[SPECIES]
+;; id    units   initial
+   FAST   g/m3    1.0
+
+[RATES]
+;; species  scope    expression
+   FAST     WATER    0 - 1e6 * FAST

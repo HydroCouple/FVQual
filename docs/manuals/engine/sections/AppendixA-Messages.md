@@ -359,6 +359,7 @@ Raised when the payload is read, and printed after
 | `invalid species mass` | `RecordedInflowArgument::load` | A `species_mass_kg` value is negative, or nonzero while `volume_m3` is 0. |
 | `water-associated heat requires water` | `RecordedInflowArgument::load` | `heat_j` is nonzero while `volume_m3` is 0. |
 | `inflow series contains no intervals` | `RecordedInflowArgument::load` | `frames` is empty. |
+| `recorded inflow interval '<id>', row <n>, declares no mass for species '<species>'; declare mass, including zero, for every incoming species` | `FVQualComponent::prepare` | A recorded inflow row omits a transported species from `species_mass_kg`. Declare it, with 0 for none. The `msg-inflow-species` case raises it. |
 | `unknown inflow placement '<placement>'; use uniform, surface, bed, elevation or density-matched` | `RecordedInflowArgument::load` | An inflow's `placement` is not `uniform`, `surface`, `bed`, `elevation` or `density-matched`. |
 | `[json.exception.out_of_range.403] key '<key>' not found` | `RecordedInflowArgument::load` | A required key (`schema`, `units`, `frames`, `id`, `start_s`, `end_s`, `inflows`, `column`, `volume_m3`, `heat_j`, a species' `units`) is missing. |
 
@@ -404,7 +405,7 @@ leaves the receiver's state and ledger unchanged.
 | `invalid species identity or mass` | `IntervalTransferReceiver::apply` | A `species_mass_kg` key is not a species of the receiver, or its mass is negative, or nonzero with no water. |
 | `species transfer requires transported kg/m3 species` | `IntervalTransferReceiver::apply` | A named species is temperature, age, a benthic species or a species with units other than kg/m³. |
 | `inflow concentration overflows` | `IntervalTransferReceiver::apply` | Mass over volume is not finite. |
-| `declare mass, including zero, for every incoming species` | `IntervalTransferReceiver::apply` | A row leaves out a transported species of the receiver. List every species of the deck, the series and `conservative_species` in `species_mass_kg`, with 0 where it carries none. |
+| `declare mass, including zero, for every incoming species` | `IntervalTransferReceiver::apply` | A live inflow row leaves out a transported species of the receiver (recorded rows are checked when the composition loads). List every species of the deck, the series and `conservative_species` in `species_mass_kg`, with 0 where it carries none. |
 | `transfer totals overflow` | `IntervalTransferReceiver::apply` | The interval's total water or heat is not finite. |
 | `species transfer total overflows: <id>` | `IntervalTransferReceiver::apply` | The interval's total mass of a species is not finite. |
 | `<message>; interval rolled back` | `IntervalTransferReceiver::apply` | The solver failed inside the interval with `<message>` (A.9); the state of the interval's start was restored. |

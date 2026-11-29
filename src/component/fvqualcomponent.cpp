@@ -866,6 +866,28 @@ void FVQualComponent::prepare()
         m_solver.enableMeteorology();
     }
 
+    // Every recorded inflow row must declare a mass, zero included, for each
+    // transported species, or its interval fails when it arrives (the receiver
+    // checks the same rule); check the whole record now instead.
+    if (m_inflowArgument)
+    {
+        for (const Coupling::TransferFrame &frame : m_inflowArgument->frames())
+            for (size_t row = 0; row < frame.inflows.size(); ++row)
+                for (const auto &definition : m_registry.definitions())
+                    if (definition.isTransported() &&
+                        definition.kind != State::SpeciesKind::Temperature &&
+                        definition.kind != State::SpeciesKind::Age &&
+                        !frame.inflows[row].speciesMassKg.contains(definition.id))
+                    {
+                        setStatus(ComponentStatus::Failed,
+                                  "recorded inflow interval '" + frame.id + "', row " +
+                                      std::to_string(row) + ", declares no mass for species '" +
+                                      definition.id +
+                                      "'; declare mass, including zero, for every incoming species");
+                        return;
+                    }
+    }
+
     // __LIGHT__ is driven by the meteorology's shortwave, the only incident
     // light a composition can give. Without it every light-driven law would
     // run in the dark, which runs and looks plausible; refuse instead.

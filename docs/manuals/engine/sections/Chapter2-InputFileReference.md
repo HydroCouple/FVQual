@@ -3199,7 +3199,17 @@ Remarks:
   the deck is read (numeric fields) or when the rate is added (rate laws).
 - A rate law that becomes NaN or infinite in a cell (for example a negative base with a fractional
   exponent), or a network too stiff to integrate within the step limit, fails the step:
-  `reaction integration failed in <n> of <m> cells (first: cell <c>): …`.
+  `reaction integration failed in <n> of <m> cells (first: cell <c>): …`. The `msg-update-failure`
+  case runs a decay of 10⁶ 1/s:
+
+@verbinclude msg-update-failure/stiff.rxn
+
+```text
+fvqual run case.json
+exit 1
+workflow error: component 'basin' failed during update
+error [basin]: advancing the solver: reaction integration failed in 4 of 4 cells (first: cell 0): the adaptive integrator did not reach the tolerance within its step limit; the network may be too stiff for the time step
+```
 
 Messages:
 `rate law for '<id>' is not a valid expression: <text>`; `'<text>' is not a number or arithmetic expression`.
@@ -3562,16 +3572,18 @@ as `error [<id>]: advancing the solver: <message>`):
 `species transfer requires transported kg/m3 species`; `inflow concentration overflows`;
 `declare mass, including zero, for every incoming species`; `transfer totals overflow`;
 `species transfer total overflows: <id>`; `<message>; interval rolled back` and
-`<message>; rollback failed: <restore message>`. The `msg-update-failure` case declares a
-conservative `tracer` and delivers water without naming it:
+`<message>; rollback failed: <restore message>`. Recorded rows are checked for the species rule
+when the composition loads, so for them `declare mass, including zero, for every incoming species`
+is raised only by live inflows. The `msg-inflow-species` case declares a conservative `tracer` and
+delivers water without naming it:
 
-@verbinclude msg-update-failure/case.json
+@verbinclude msg-inflow-species/case.json
 
 ```text
 fvqual run case.json
 exit 1
-workflow error: component 'basin' failed during update
-error [basin]: advancing the solver: declare mass, including zero, for every incoming species
+composition failed: Component "basin" failed to reach Initialized after initialize()
+  - Argument initialization failed: recorded inflow interval 'event/0', row 0, declares no mass for species 'tracer'; declare mass, including zero, for every incoming species
 ```
 
 Adding `"species_mass_kg": {"tracer": 0}` to the inflow row lets the run complete.
