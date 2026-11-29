@@ -116,9 +116,10 @@ Remarks:
   them must stand at the same elapsed time, or the run stops with
   `components reached different times; output requires a shared time coordinate`. Give every
   component the same `coupling_interval_s` and `duration_s`.
-- The CSV writer names each row by output id only, so two FVQual components in one document write
-  rows with the same item names (`eta`, `temperature`, ...). Run one component per composition
-  when the CSV file is the result you read.
+- When two FVQual components in one document publish the same output id (`eta`, `temperature`,
+  ...), the CSV writer names their rows `<component>/<item>` (`a/temperature`, `b/temperature`),
+  and the manifest gives each its own entry, so each series reopens on its own. An output id that
+  only one component publishes keeps its bare name.
 - Each workflow step advances every component by one coupling interval (`coupling_interval_s`; the
   last interval ends exactly at `duration_s`), or by one interval of a recorded or live inflow
   series (2.7). A 100 s run with a 30 s interval records at 30, 60, 90 and 100 s.

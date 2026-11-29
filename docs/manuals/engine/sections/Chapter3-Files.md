@@ -173,7 +173,7 @@ time,item,index,value
 | Column | Meaning |
 |---|---|
 | `time` | Elapsed time of the record, seconds since the start of the run (the manifest's `seconds_since_start`). |
-| `item` | Output identifier (Chapter 4, @ref fvq_engine_ch4_items). |
+| `item` | Output identifier (Chapter 4, @ref fvq_engine_ch4_items); `<component>/<item>` when two components of the run publish that id (2.1.1). |
 | `index` | Element index within the item, flattened row-major over its dimensions. |
 | `value` | The value, written with 17 significant digits, in the item's units. |
 

@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <string>
 
 namespace {
@@ -146,4 +147,46 @@ TEST(FVQualRunCli, RunsACompositionAndItsManifestReopensAsAComponent)
         << errors;
     ASSERT_FALSE(reopened->outputs().empty());
     EXPECT_EQ(reopened->outputs()[0]->id(), "temperature");
+}
+
+// Two components whose outputs share ids, recorded into one CSV: each
+// component's rows carry its own name, no (time, item, index) repeats, and the
+// manifest gives each series its own entry, named for its component.
+TEST(FVQualRunCli, TwoComponentsWriteTheirOwnRows)
+{
+    const auto directory = std::filesystem::path(FVQual_TEST_OUTPUT_DIR) / "two_components";
+    std::filesystem::remove_all(directory);
+
+    const std::string command = std::string("\"") + FVQUAL_CLI_PATH + "\" run \"" +
+                                FVQUAL_COMPOSITIONS_DIR "/two_components.json\"";
+    ASSERT_EQ(run(command), 0) << command;
+
+    std::ifstream csv(directory / "results.csv");
+    ASSERT_TRUE(csv.good());
+    std::set<std::string> keys, items;
+    std::string line;
+    std::getline(csv, line); // header
+    for (; std::getline(csv, line);)
+    {
+        const size_t item = line.find(',') + 1, index = line.find(',', item) + 1;
+        const size_t value = line.find(',', index);
+        EXPECT_TRUE(keys.insert(line.substr(0, value)).second) << "repeated row key: " << line;
+        items.insert(line.substr(item, index - item - 1));
+    }
+    EXPECT_TRUE(items.count("a/temperature")) << "no rows for a/temperature";
+    EXPECT_TRUE(items.count("b/temperature")) << "no rows for b/temperature";
+    EXPECT_FALSE(items.count("temperature")) << "a shared id was written bare";
+
+    std::string message;
+    HydroCouple::SDK::IO::RunManifest manifest;
+    ASSERT_TRUE(HydroCouple::SDK::IO::RunManifest::read(directory / "run.json", manifest, message))
+        << message;
+    int temperatures = 0;
+    for (const auto &entry : manifest.results)
+        if (entry.itemId == "temperature")
+        {
+            ++temperatures;
+            EXPECT_EQ(entry.variableName(), entry.componentId + "/temperature");
+        }
+    EXPECT_EQ(temperatures, 2);
 }

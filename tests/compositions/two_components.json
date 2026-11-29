@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.1",
+  "metadata": {
+    "id": "two-components",
+    "caption": "Two FVQual basins whose outputs share ids, recorded into one CSV"
+  },
+  "components": [
+    {
+      "id": "a",
+      "arguments": {
+        "geometry_counts": { "values": [2, 2] },
+        "geometry_values": { "values": [200.0, 50.0, 5.0, 12.0, 60.0, 120.0] }
+      }
+    },
+    {
+      "id": "b",
+      "arguments": {
+        "geometry_counts": { "values": [3, 2] },
+        "geometry_values": { "values": [200.0, 50.0, 5.0, 12.0, 60.0, 120.0] }
+      }
+    }
+  ],
+  "workflow": { "strategy": "time_stepped" },
+  "writers": [
+    { "type": "csv", "path": "../output/two_components/results.csv" }
+  ],
+  "run": { "manifest": "../output/two_components/run.json" }
+}
