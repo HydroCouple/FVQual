@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "forcing-series-files", "caption": "A source, a release and the weather driven from files"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 8, 12, 900, 3600]},
+      "start_datetime": "2001-09-01T00:00:00Z",
+      "end_datetime": "2001-09-01T01:00:00Z",
+      "timeseries": {
+        "schema": "fvqual.operations/1.0", "section": "timeseries",
+        "value": [
+          {"id": "river_flow", "file": "river.csv", "column": "flow_m3_s"},
+          {"id": "river_temperature", "file": "river_temperature.npt", "column": "TEMP", "time": {"kind": "jday", "year": 2001}},
+          {"id": "release", "file": "release.dat", "interpolation": "step"},
+          {"id": "air", "file": "weather.csv", "column": "air_c", "interpolation": "step"},
+          {"id": "wind", "file": "weather.csv", "column": "wind_m_s", "interpolation": "step"}
+        ]
+      },
+      "sources": {
+        "schema": "fvqual.operations/1.0", "section": "sources",
+        "value": [{"id": "river", "column": 0, "placement": "density-matched",
+                   "schedule": {"@series": {"discharge_m3_s": "river_flow", "temperature_c": "river_temperature"}}}]
+      },
+      "structures": {
+        "schema": "fvqual.operations/1.0", "section": "structures",
+        "value": [{"id": "outlet", "type": "pump", "column": 1, "capacity_m3_s": -1.0, "placement": "uniform",
+                   "schedule": {"@series": {"scheduled_discharge_m3_s": "release"}}}]
+      },
+      "meteorology": {
+        "schema": "fvqual.operations/1.0", "section": "meteorology",
+        "value": {"values": {"dew_point_c": 5, "shortwave_w_m2": 0},
+                  "records": {"@series": {"air_temperature_c": "air", "wind_speed_m_s": {"series": "wind", "scale_per_column": [1.0, 0.6]}}}}
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

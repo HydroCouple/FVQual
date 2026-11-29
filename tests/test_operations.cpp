@@ -115,3 +115,21 @@ TEST(ReservoirOperations, StructuresGroupsBoundariesAndInternalTransfersHaveSepa
     EXPECT_NEAR(ledger(c,"budget_water_boundary_in"),.01,1e-9);
     EXPECT_NEAR(ledger(c,"budget_water_residual"),0,1e-8);EXPECT_NEAR(ledger(c,"budget_heat_residual"),0,1e-2);EXPECT_NEAR(ledger(c,"budget_tracer_residual"),0,1e-10);
 }
+TEST(ReservoirOperations, ConfigurationRefusalsNameTheCause) {
+    // Empty schedules, a static opening outside [0, 1], a lone control elevation, a record that omits a scheduled
+    // field and a negative scheduled boundary discharge are all refused when the run is configured, with messages
+    // that name the cause (not the time rule or the JSON library's out_of_range text).
+    FVQualComponent c("refusals"); set(c,"geometry_counts",{2,1}); set(c,"geometry_values",{20.,10.,5.,10.,1.,2.}); set(c,"conservative_species",{{"tracer",.002}});
+    c.initialize(); ASSERT_EQ(c.status(),CS::Initialized); std::string message;
+    auto refuse = [&](const char *id, const J &rows, const std::string &text) {
+        message.clear(); EXPECT_FALSE(argument(c,id)->initialize(wrap(id,rows).dump(),AT::JSON,message)) << id;
+        EXPECT_NE(message.find(text),std::string::npos) << id << ": " << message;
+    };
+    refuse("sources",J::array({{{"id","in"},{"column",0},{"discharge_m3_s",1.},{"schedule",J::array()}}}),"schedule has no records");
+    refuse("sources",J::array({{{"id","in"},{"column",0},{"discharge_m3_s",1.},{"schedule",J::array({{{"time_s",0},{"discharge_m3_s",1.}},{{"time_s",10}}})}}}),"schedule of 'in' record 1 lacks discharge_m3_s");
+    refuse("structures",J::array({{{"id","gate"},{"column",1},{"type","orifice"},{"area_m2",1.},{"coefficient",.6},{"opening",1.5},{"placement","uniform"}}}),"opening must be in [0,1]");
+    refuse("structures",J::array({{{"id","pump"},{"column",1},{"type","pump"},{"capacity_m3_s",-.001},{"start_elevation_m",4.},{"placement","uniform"}}}),"start and stop elevations must be given together");
+    refuse("open_boundaries",J::array({{{"id","edge"},{"type","inflow"},{"node_pairs",J::array({{0,1}})},{"specific_discharge_m2_s",.001},
+        {"schedule",J::array({{{"time_s",0},{"specific_discharge_m2_s",.001}},{{"time_s",10},{"specific_discharge_m2_s",-.001}}})}}}),"an inflow's specific discharge is positive into the domain");
+    refuse("meteorology",J{{"values",{{"air_temperature_c",19}}},{"records",J::array()}},"meteorology records are empty");
+}

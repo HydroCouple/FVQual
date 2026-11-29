@@ -76,6 +76,19 @@ FVQ_ErrorCode fvq_sim_configure_json(FVQ_Simulation *sim, const char *json)
                 return fail(FVQ_ERR_SPECIES, message);
             config.erase("reaction_deck");
         }
+        // Series files: `epoch_julian_day` and `reference_directory` may ride along in the
+        // configuration so calendar series and relative paths resolve; the run length is
+        // not known here, so a strict series is checked at its start only.
+        FVQual::Forcing::OperationsContext context;
+        if (config.contains("epoch_julian_day")) {
+            if (!config.at("epoch_julian_day").is_number()) return fail(FVQ_ERR_INVALID_ARGUMENT, "epoch_julian_day must be a number");
+            context.epochJulianDay = config.at("epoch_julian_day"); config.erase("epoch_julian_day");
+        }
+        if (config.contains("reference_directory")) {
+            if (!config.at("reference_directory").is_string()) return fail(FVQ_ERR_INVALID_ARGUMENT, "reference_directory must be a string");
+            context.referenceDirectory = config.at("reference_directory"); config.erase("reference_directory");
+        }
+        if (!FVQual::Forcing::expandSeriesReferences(config, context, message)) return fail(FVQ_ERR_INVALID_ARGUMENT, message);
         FVQual::Mesh::LayeredMesh layered;
         FVQual::State::StateStore state;
         FVQual::Hydro::InternalModeSolver solver;

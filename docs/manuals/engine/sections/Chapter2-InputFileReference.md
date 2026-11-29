@@ -196,7 +196,8 @@ arguments fall into seven kinds:
 | Numeric array | `geometry_counts`, `geometry_values`, `layer_count`, `sigma_interfaces`, `duration_s`, `coupling_interval_s`, `maximum_time_step_s`, `horizontal_diffusivity_m2_s`, `epoch_julian_day`, `initial_surface_elevation_m`, `initial_temperature_c`, `initial_velocity_x_m_s`, `initial_velocity_y_m_s`, `conditional_species_derivatives` | `{"values": [v0, v1, ...]}`; a bare array `[v0, v1, ...]`; `{"@uri": "file.json"}` naming a file that holds either form; a binary sidecar `{"@ref": ...}` written by the SDK |
 | Identifier map | `conservative_species`, `reaction_constants` | `{"name": value, ...}`; `{"identifiers": ["a", "b"], "values": [1, 2]}`; `{"@uri": "file.json"}` naming a file that holds either form |
 | File reference | `kinetics_file`, `recorded_inflows` | `{"@uri": "path"}`; `{"values": ["path"]}`; `["path"]` |
-| Operations section | `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck` | `{"schema": "fvqual.operations/1.0", "section": "<argument id>", "value": <value>}` inline, with exactly these three keys |
+| Operations section | `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck`, `timeseries` | `{"schema": "fvqual.operations/1.0", "section": "<argument id>", "value": <value>}` inline, with exactly these three keys; or `{"@uri": "file.json"}` naming a file that holds that wrapper or the bare `value` |
+| Calendar text | `start_datetime`, `end_datetime` | `"2001-09-01T00:00:00Z"` (a JSON string) or `{"values": ["2001-09-01 00:00:00"]}` |
 | Mesh | `mesh` | `{"@uri": "basin.mesh.json"}` or `{"@uri": "basin.nc"}`; a binding `{"@from": {...}}` |
 | Time series | `met_air_temperature` | `{"times": [...], "values": [...]}`; `{"@uri": "air.csv"}` or `{"@uri": "air.json"}` |
 | Binding | any argument | `{"@from": {"component": "<id>", "output": "<output id>"}}` |
@@ -220,10 +221,12 @@ Remarks:
   map's file holds the object form. A `file:` URI names a local file; any other scheme needs a URI
   resolver installed by the host, which `fvqual run` does not install (`No resolver is installed
   for '<scheme>' URIs, so this argument cannot read <uri>`).
-- **Operations sections are inline only.** The seven operations arguments check the
-  `fvqual.operations/1.0` wrapper on the payload they receive, so `{"@uri": "sources.json"}` is
-  refused with `expected fvqual.operations/1.0 with matching section and value`. Put the wrapper
-  object in the composition. Sections 2.4 to 2.6 describe each `value`.
+- **Operations sections inline or from a file.** The eight operations arguments check the
+  `fvqual.operations/1.0` wrapper on an inline payload; a bare value inline is refused with
+  `expected fvqual.operations/1.0 with matching section and value`. A `{"@uri": "sources.json"}`
+  payload reads the file, which may hold the wrapper or the bare `value` (the section is the
+  argument it was given to); the argument then serializes inline. Sections 2.4 to 2.6 describe each
+  `value`; 2.4.5 describes `timeseries`, whose rows name files for schedules and weather records.
 - **`@from` bindings.** The SDK runs the provider component to completion and hands its named
   output to the argument. Under `fvqual run` the provider is another FVQual component, so a binding
   is useful only between FVQual instances (for example one instance's published mesh).
@@ -259,7 +262,10 @@ Remarks:
   decks declare their own concentration units per species (2.6).
 - Times are elapsed seconds from the start of the run, with two exceptions: `met_air_temperature`
   samples are elapsed days, and `epoch_julian_day` is the Julian day of the start (UTC). The CSV
-  writer records time in seconds since the start.
+  writer records time in seconds since the start. Calendar text enters in two places only:
+  `start_datetime` and `end_datetime` (2.2.24), which set `epoch_julian_day` and `duration_s`, and
+  the files of the `timeseries` section (2.4.5), whose dates, W2 Julian days or elapsed times are
+  converted to the model clock when they are read.
 - Heat converts to temperature with the reference density 1,000 kg/m³ and the heat capacity
   4,186 J/(kg·K): 1 m³ of water at 12 °C carries 1 × 1000 × 4186 × 12 = 50,232,000 J.
 - Elevations are in the vertical datum of the bed. The generated basin has its bed at
@@ -281,15 +287,16 @@ Parameters:
 | Reference | Relative to | Resolved by |
 | --- | --- | --- |
 | `@uri` in any argument payload | the composition's directory | the SDK (`ModelInitializer`), before the argument reads it |
-| A path in the `values` or bare-array form of `kinetics_file` or `recorded_inflows` | the working directory of the `fvqual` process | the component; `fvqual run` sets no reference directory |
+| A path in the `values` or bare-array form of `kinetics_file` or `recorded_inflows`, and `file` in a `timeseries` row | the component's reference directory: the composition's directory under `fvqual run`, else the host's, else the working directory | the component |
 | The UGRID companion named inside a mesh package manifest | the manifest's directory | the SDK mesh-package reader (2.3) |
 | `writers[].path`, `run.manifest` | the composition's directory | `fvqual run` |
 | `components[].execution.results`, sidecar `@ref` files | the composition's directory | the SDK |
 
 Remarks:
-- Use `@uri` for every file reference. The `values` form of `kinetics_file` and
-  `recorded_inflows` works only when `fvqual run` is started in the composition's directory, which
-  the manual's examples do; from anywhere else it fails with `Cannot open file: <path>`.
+- Use `@uri` for every file reference an argument accepts in that form. `fvqual run` gives every
+  component the composition's directory as its reference directory, so the `values` form and
+  `timeseries` files also resolve against it from any working directory; a host that sets no
+  reference directory resolves them against its working directory.
 - Absolute paths and `file:` URIs are used as given.
 - Keep a case's files in one folder with their relative layout, so the case runs from any working
   directory and can be moved as a whole.
@@ -368,7 +375,8 @@ applies. Appendix A.3 (@ref fvq_engine_msg_component) lists the messages with th
 | `conditional_species_derivatives` | integer array [1] | 0 | flag | @ref fvq_engine_arg_conditional_species_derivatives "2.2.18" |
 | `met_air_temperature` | time series | none | day, °C | @ref fvq_engine_arg_met_air_temperature "2.2.19" |
 | `recorded_inflows` | file reference | none | | 2.2.20, @ref fvq_engine_arg_recorded_inflows "2.7.1" |
-| `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck` | operations sections | empty | | @ref fvq_engine_arg_operations "2.2.21" |
+| `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck`, `timeseries` | operations sections | empty | | @ref fvq_engine_arg_operations "2.2.21" |
+| `start_datetime`, `end_datetime` | calendar text | none | UTC | @ref fvq_engine_arg_calendar "2.2.24" |
 | `air_temperature` (input) | number per column | 0 | °C | @ref fvq_engine_arg_air_temperature "2.2.22" |
 | `integrated_inflows` (input) | one string packet | none | | 2.2.23, @ref fvq_engine_arg_integrated_inflows "2.7.4" |
 
@@ -1065,6 +1073,10 @@ Excludes `conditional_species_derivatives` = 1. Full entry: 2.5.5 (@ref fvq_engi
 `kinetics_file`; deck errors name the source `reaction_deck` and the line. Full entry: 2.6.2
 (@ref fvq_engine_deck_inline).
 
+#### Section: `timeseries`
+Files that hold forcing and boundary series, named by id and used by the `schedule` of any
+operation and by the meteorology `records` (@ref fvq_engine_ch2_timeseries "2.4.5").
+
 ### 2.2.22 Input: `air_temperature` {#fvq_engine_arg_air_temperature}
 
 Purpose:
@@ -1100,6 +1112,40 @@ Messages: `Use either meteorology operations or the air-temperature series/input
 An exchange input for one string packet per interval (`hydrocouple.integrated-inflow/1.0`) from
 a donor component that has already debited the water, heat and species it hands over. It excludes
 `recorded_inflows`. Section 2.7.4 (@ref fvq_engine_arg_integrated_inflows) is the full entry.
+
+### 2.2.24 Arguments: `start_datetime` and `end_datetime` {#fvq_engine_arg_calendar}
+
+Purpose:
+Anchor the model clock in calendar time without computing a Julian day by hand.
+
+Format:
+```json
+"start_datetime": "2001-09-01T00:00:00Z",
+"end_datetime":   "2002-09-01T00:00:00Z"
+```
+
+Parameters:
+
+| Name | Type | Default | Required | Meaning |
+| --- | --- | --- | --- | --- |
+| `start_datetime` | calendar text | none | no | The instant of elapsed 0. Sets `epoch_julian_day`, replacing any value given for it. |
+| `end_datetime` | calendar text | none | no (needs `start_datetime`) | The instant the run ends. Sets `duration_s`; may not be combined with an explicit `duration_s`. |
+
+Remarks:
+- Accepted spellings: `YYYY-MM-DD`, `YYYY-MM-DD HH:MM[:SS]`, `YYYY-MM-DDTHH:MM[:SS]`, each with an
+  optional zone `Z`, `+HH:MM` or `-HH:MM`; and `MM/DD/YYYY[ HH:MM[:SS]]`. Without a zone the text is
+  UTC. SWMM dates are UTC wall clock with no daylight saving, so a SWMM deck's dates can be copied.
+- A JSON string or the `{"values": ["..."]}` form are both accepted.
+- The duration is rounded to the millisecond. The `geometry_values` end-time slot still applies
+  when neither `end_datetime` nor `duration_s` is given.
+
+Example:
+The `forcing-series-files` example (2.4.5) runs one hour from 2001-09-01 00:00 UTC.
+
+Messages:
+`start_datetime '<text>' is not calendar text (YYYY-MM-DD HH:MM:SS or MM/DD/YYYY HH:MM:SS, UTC unless a zone is given)`;
+`end_datetime '<text>' is not calendar text (...)`; `end_datetime needs start_datetime`;
+`end_datetime must be after start_datetime`; `give end_datetime or duration_s, not both`.
 
 ## 2.3 Mesh and Vertical Grid Inputs {#fvq_engine_ch2_meshes}
 
@@ -2057,18 +2103,52 @@ records that change named controls at given times.
 - The controls each section accepts are listed with the section. A name that is not one of them is
   refused with `unsupported scheduled control: <name>`.
 
+**Object form and interpolation.** A schedule may also be an object:
+
+```json
+"schedule": {"interpolation": "linear", "records": [ {"time_s": 0, ...}, ... ]}
+```
+
+`records` is the array above; `interpolation` is `step` (hold, the default and the array form's
+rule) or `linear`, which varies every control linearly between records. The solver still ends an
+internal step at every record, and samples a linear ramp at the start of each internal step, so a
+ramp between daily records is followed at the internal-step resolution. Scheduled magnitudes,
+openings and concentrations are checked at the records; linear interpolation keeps them inside the
+same bounds.
+
+**Series form.** Instead of records, a schedule may name series of the `timeseries` section
+(@ref fvq_engine_ch2_timeseries "2.4.5"):
+
+```json
+"schedule": {"@series": {"discharge_m3_s": "qin_colorado", "temperature_c": "tin_colorado",
+                         "concentrations": {"tds": "cin_colorado"}}}
+```
+
+The component expands it before validation into the object form: the records are the union of the
+named series' sample times inside the run (0 is always a record), each holding every control's value
+at that time, and `interpolation` is `linear` when every named series is linear and `step` otherwise
+(an explicit `"interpolation": "step"` may be added; `linear` with a step series is refused). A row
+names series for every control or lists records; mixing the two forms is refused. The argument
+serializes the unexpanded form, so a composition round-trips.
+
 Messages:
 `expected fvqual.operations/1.0 with matching section and value`; `incorrect operation value shape`;
 `operations require JSON or a local JSON file`; `operation must be an object`;
 `unknown operation field: <key>`; `<key> requires a number`; `<key> must be finite`;
 `<key> requires a zero-based column index`; `<key> is outside the reservoir mesh`;
 `operation IDs must be nonempty and unique: <id>`; `<section> must be an array`;
-`schedule must have records starting at time_s = 0`; `schedule record must be an object`;
+`schedule records must be an array`; `schedule has no records`; `schedule record must be an object`;
+`schedule of '<id>' record <n> lacks <key>`;
 `unsupported scheduled control: <name>`; `schedule times must increase from zero in elapsed seconds`;
 `scheduled values must be finite numbers`; `scheduled magnitude/concentration must be nonnegative`;
 `schedule concentrations must be an object`; `unregistered scheduled species: <id>`;
 `each schedule row must contain the same species`;
-`operations must be installed once before advancing`.
+`operations must be installed once before advancing`;
+`unknown schedule field: <key> (a schedule is an array of records, or an object with records and interpolation)`;
+`schedule object needs records`; `schedule interpolation must be linear or step`;
+`<section> '<id>': unknown series '<id>'`;
+`<section> '<id>': a schedule names series for every control, or lists records; it cannot mix the two (unknown field '<key>')`;
+`<section> '<id>': a linear schedule cannot use a step series; set the schedule's interpolation to step`.
 
 ### 2.4.2 Section: `meteorology` {#fvq_engine_ch2_meteorology}
 
@@ -2147,6 +2227,12 @@ W/(m²·mmHg), divided by 133.322 Pa/mmHg (`Hydro::Meteorology` in
   repeats the previous weather. A record may switch a field from uniform to per column and back.
 - **Piecewise constant.** A record's weather holds from its `time_s` until the next record. Records
   are not interpolated; supply them at the resolution the weather needs.
+- **Records from series.** `records` may be `{"@series": {"<weather field>": "<series id>", ...}}`,
+  naming series of the `timeseries` section (@ref fvq_engine_ch2_timeseries "2.4.5"); a field may
+  instead be `{"series": "<id>", "scale_per_column": [k0, k1, ...]}`, which writes the sampled
+  value times each factor as a per-column array (W2's wind sheltering). The records are the union of
+  the series' sample times inside the run, 0 first, and are still piecewise constant. The object may
+  carry no other key.
 - **Wind direction.** A meteorological bearing gives the direction the wind comes *from*, in
   degrees clockwise from north. On a mesh whose +x axis points east and +y north, the FVQual value
   is \f$ \alpha = -90^\circ - \theta_\mathrm{from} \f$ converted to radians: a north wind
@@ -2197,7 +2283,7 @@ Messages:
 `meteorology array must match reservoir column count`; `weather values must be finite`;
 `wind and shortwave must be nonnegative`; `cloud and albedo must be fractions`;
 `pressure must be positive`; `temperature must exceed absolute zero`;
-`meteorology records must start at zero`; `weather records must increase from time_s = 0`;
+`meteorology records must be an array`; `meteorology records are empty`; `weather records must increase from time_s = 0`;
 `unknown operation field: <key>`; and, when combined with another weather source,
 `Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous.`
 
@@ -2359,12 +2445,112 @@ Messages:
 `boundary pair is not an exterior reservoir edge`; `boundary edge assigned more than once`;
 `an inflow's specific discharge is positive into the domain; use a Stage or Transmissive boundary to let water leave`
 (static value) and `an inflow's specific discharge is positive into the domain` (a scheduled value,
-when it is applied; see Remarks); `boundary temperature requires temperature`;
+checked when the run is configured); `boundary temperature requires temperature`;
 `concentrations require a species/value object in registered units`;
 `unregistered concentration: <id>`; `inflow concentrations must be transported species`;
 `concentrations must be finite and nonnegative`; `boundary '<id>' has no edges`;
 `edge <e> already carries a boundary condition`; and the schedule messages of
 @ref fvq_forcinginput.
+
+### 2.4.5 Section: `timeseries` {#fvq_engine_ch2_timeseries}
+
+Purpose:
+Names the files that hold forcing and boundary series, so a schedule or the weather records can be
+driven from a gauge record, a CE-QUAL-W2 `.npt` deck or a SWMM `.dat` file instead of inline
+numbers. The series are read when the component initializes and converted to elapsed seconds on the
+model clock; the solver sees ordinary records (@ref fvq_engine_ch2_schedule).
+
+Format:
+```json
+"timeseries": {
+  "schema": "fvqual.operations/1.0", "section": "timeseries",
+  "value": [
+    {"id": "qin_colorado", "file": "w2/Qin_br1.npt", "column": "FLOW", "time": {"kind": "jday", "year": 2001}},
+    {"id": "page_air", "file": "met/page_hourly.csv", "column": "TAIR", "interpolation": "step"},
+    {"id": "release", "file": "swmm/release.dat", "interpolation": "step", "coverage": "clamp"},
+    {"id": "stage", "file": "stage.json", "scale": 0.3048}
+  ]
+}
+```
+
+Parameters:
+
+| Key | Type | Default | Valid values | Required | Meaning |
+|---|---|---|---|---|---|
+| `id` | string | | nonempty, unique among series | yes | The name schedules and records use. |
+| `file` | path | | | yes | Relative to the composition's directory, absolute, or a `file:` URI. |
+| `format` | string | from the extension | `csv`, `w2-npt`, `swmm-dat`, `json` | no | File grammar (below). `.csv`, `.npt`, `.dat` and `.json` need no `format`. |
+| `column` | string or integer | first data column | a header name, or a 1-based data column | no | Which column holds the values. A string is tried as a header name first, then as digits. `swmm-dat` has one column. |
+| `time.kind` | string | `datetime` (csv, dat), `jday` (npt), `elapsed_s` (json) | `datetime`, `elapsed_s`, `elapsed_day`, `jday` | no | How the time column is read. |
+| `time.year` | integer | | | for `jday` | Year of Julian day 1 (CE-QUAL-W2's `TMSTRT` year). Day 244.0 of 2001 is 2001-09-01 00:00. |
+| `time.utc_offset_h` | number | 0 | finite | no | Offset of the file's wall clock from UTC; `-7` for a Mountain Standard Time record. The model clock is UTC. |
+| `scale`, `offset` | number | 1, 0 | finite, `scale` nonzero | no | Unit conversion `value * scale + offset` (cubic feet to cubic meters, Fahrenheit to Celsius). |
+| `interpolation` | string | `linear` | `linear`, `step` | no | Between samples: a linear ramp, or the earlier value held. |
+| `coverage` | string | `strict` | `strict`, `clamp` | no | `strict` refuses a series that starts after elapsed 0 or ends before `duration_s`; `clamp` holds the first and last values outside the record (W2's rule). |
+
+File grammars (the TimeSeriesProvider component of HydroCoupleComponents reads the same three):
+
+| Format | Rows | Time column | Columns |
+|---|---|---|---|
+| `csv` | comma separated; blank lines and lines starting with `#` or `;` skipped; a first row whose second field is not a number is the header | first field: calendar text (`datetime`), or a number read per `time.kind` | header names, else `COL1`, `COL2`, ... |
+| `w2-npt` | title lines, a header line (`JDAY FLOW TEMP`), whitespace rows | Julian day of `time.year` | header names after `JDAY` (`IO::W2TimeSeries`) |
+| `swmm-dat` | `;` comments; `MM/DD/YYYY HH:MM:SS value` (or `date value`) | calendar text | one |
+| `json` | `{"times": [...], "values": [...]}` or `{"records": [{"time": t, "value": v}, ...]}` | numbers per `time.kind`; a string `time` is calendar text | one |
+
+Calendar text: `MM/DD/YYYY[ HH:MM[:SS]]` or `YYYY-MM-DD[[ T]HH:MM[:SS]][Z|+HH:MM|-HH:MM]`; UTC
+without a zone.
+
+Remarks:
+- Times must not decrease. A repeated time is read as a jump: the earlier value holds until a
+  millisecond before it.
+- A W2 `.npt` data line whose 8-character fields run together (`0.086460.132289`, two values with
+  no space between them) is split on the 8-character grid before it is read.
+- Elapsed seconds are formed from whole days and seconds of the day and rounded to the millisecond,
+  so a 15-minute record read from dates lands exactly on multiples of 900 s.
+- Under `fvqual run` the composition's directory is the reference directory; a host that creates the
+  component directly resolves a relative `file` against its own reference directory, or the working
+  directory when it sets none. Through the C API (`fvq_sim_configure_json`) the configuration may
+  carry `epoch_julian_day` and `reference_directory` beside the sections; the run length is unknown
+  there, so a strict series is checked at its start only.
+- A series that is never referenced is still read and checked.
+- Interpolating a schedule linearly is a property of the schedule, decided from the series it names
+  (2.4.1); weather records are piecewise constant whatever the series says.
+
+Example:
+The `forcing-series-files` example drives a density-matched source from a CSV discharge record and a
+W2 `.npt` temperature deck, a release pump from a SWMM `.dat` schedule, and the weather from a CSV
+with per-column wind sheltering; `case-inline.json` writes the same forcing inline and records the same
+budgets:
+
+@verbinclude forcing-series-files/case.json
+
+@verbinclude forcing-series-files/river.csv
+
+@verbinclude forcing-series-files/river_temperature.npt
+
+@verbinclude forcing-series-files/release.dat
+
+Messages (each prefixed `timeseries '<id>': ` unless noted; at payload time after
+`composition failed: Component "<id>", argument "<section>": ` when the component validates its
+operations, and at preparation under `configuring reservoir operations: `):
+`a timeseries row must be an object`; `unknown timeseries field: <key>`;
+`a timeseries row needs a nonempty id`; `file is required`;
+`format must be csv, w2-npt, swmm-dat or json`; `column must be a header name or a 1-based index`;
+`time must be an object`; `unknown time field: <key>`;
+`time.kind must be datetime, elapsed_s, elapsed_day or jday`; `time.year must be an integer`;
+`time.utc_offset_h must be a number`; `scale must be a finite nonzero number`;
+`offset must be a finite number`; `interpolation must be linear or step`;
+`coverage must be strict or clamp`; `cannot open '<file>'`;
+`cannot infer the format of '<file>' from its extension; set format to csv, w2-npt, swmm-dat or json`;
+`(<file>):<line>: a row needs a time and at least one value`;
+`(<file>):<line>: cannot read '<token>' as a time (set time.kind for elapsed or Julian-day files)`;
+`(<file>):<line>: cannot read '<token>' as a number`;
+`(<file>):<line>: row has <n> values but the series is column <k>`;
+`(<file>):<line>: expected 'date time value' (or 'date value')`; `(<file>): column '<name>' not found (columns: ...)`;
+`(<file>): column <k> is outside 1 to <n>`; `(<file>): no data rows`; `(<file>): times must increase (sample <i>)`;
+`(<file>): sample <i> is not finite`; `time.year is required for Julian-day files`;
+`the series covers <t0> to <t1> s on the model clock but the run needs 0 to <duration> s; set coverage: clamp to hold the end values`;
+`timeseries must be an array`; `timeseries ids must be unique: <id>`.
 
 ## 2.5 Operations Configuration {#fvq_engine_ch2_operations}
 
@@ -2606,9 +2792,9 @@ The return pump adds 0.1 m³/s × 120 s = 12 m³ at 14 °C, which is 12 × 14 ×
 Messages:
 `unknown structure type`; `structure column index must be non-negative`;
 `a weir needs a positive crest length`; `an orifice or pipe needs a positive flow area`;
-`a pump needs a non-zero capacity`; `both pump control elevations are required`;
+`a pump needs a non-zero capacity`; `a structure's start and stop elevations must be given together`;
 `the stop elevation must not exceed the start elevation, or the deadband is inverted and the structure would chatter`;
-`outlet width must be nonnegative`; `opening must be in [0,1]`;
+`outlet width must be nonnegative`; `opening must be in [0,1]` (static or scheduled);
 `scheduled magnitude/concentration must be nonnegative`; and at run time
 `gate opening must lie in [0, 1]`,
 `a scheduled release is a magnitude and cannot be negative; direction is a property of the structure, not the schedule`,

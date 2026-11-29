@@ -21,6 +21,8 @@ add_library(fvqual_core
     transport/reactivetrace.cpp
     forcing/forcingfield.cpp
     forcing/operationsconfiguration.cpp
+    forcing/seriesfile.cpp
+    forcing/seriesreferences.cpp
     forcing/sources.cpp
     forcing/structures.cpp
     forcing/outletgroups.cpp

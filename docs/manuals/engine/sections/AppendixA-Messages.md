@@ -264,13 +264,14 @@ fails with the registry's `species '<id>' is already registered` (A.7.1).
 
 ### A.3.5 Operations section wrapper
 
-The seven operations arguments read a wrapper object (2.2.21). Their payload messages are printed
+The eight operations arguments read a wrapper object (2.2.21). Their payload messages are printed
 after `composition failed: Component "<id>", argument "<section>": `.
 
 | Message | Raised by | Cause and fix |
 | --- | --- | --- |
 | `operations require JSON or a local JSON file` | `OperationsArgument::initialize` (payload) | A host passed the payload in a representation other than JSON or a file. |
-| `expected fvqual.operations/1.0 with matching section and value` | `OperationsArgument::initialize` (payload) | The wrapper's `schema` is not `fvqual.operations/1.0`, its `section` differs from the argument id, or it has keys other than `schema`, `section` and `value`. An `{"@uri": ...}` payload also fails here, because operations sections are read inline only. |
+| `expected fvqual.operations/1.0 with matching section and value` | `OperationsArgument::initialize` (payload) | The wrapper's `schema` is not `fvqual.operations/1.0`, its `section` differs from the argument id, or it has keys other than `schema`, `section` and `value`; or an inline payload is the bare value. A file named by `{"@uri": ...}` may hold the wrapper or the bare value (2.1.3). |
+| `timeseries '<id>': ...` and the schedule-form messages of 2.4.1 and 2.4.5 | `expandSeriesReferences` (payload, through the validation copy; preparation under `configuring reservoir operations: `) | A `timeseries` row or a file it names could not be read, a schedule names an unknown series, mixes series and records, or asks for a linear ramp over a step series. The message names the series and, for a file, its line. |
 | `incorrect operation value shape` | `OperationsArgument::initialize` (payload) | `value` is not an object (`meteorology`), a string (`reaction_deck`) or an array (the other five). |
 | `operations serialize as JSON` | `OperationsArgument::serialize` | A host asked for the section in a representation other than JSON. |
 | `missing probe argument` | `validateOperationsEdit` | Internal: the validation copy lacks an argument. Report it. |
@@ -466,12 +467,14 @@ values hold from their time until the next record (Section 2.5).
 
 | Message | Raised by | Cause and fix |
 | --- | --- | --- |
-| `schedule must have records starting at time_s = 0` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | `schedule` is present but is not an array or is empty. Give at least one record, the first at `time_s` 0, or remove `schedule`. |
+| `schedule records must be an array` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | `schedule` (or the `records` of a schedule object) is not an array. |
+| `schedule has no records` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | The schedule array is empty. Give at least one record, the first at `time_s` 0, or remove `schedule`. |
 | `schedule record must be an object` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | An element of `schedule` is not an object. |
 | `unsupported scheduled control: <name>` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A record holds a key that this row type cannot schedule. Sources schedule `discharge_m3_s`, `temperature_c` and `concentrations`; structures `opening`, `tailwater_elevation_m` and `scheduled_discharge_m3_s`; outlet groups `demand_m3_s` and `target_temperature_c`; internal transfers `discharge_m3_s`; open boundaries `specific_discharge_m2_s`, `stage_m`, `temperature_c` and `concentrations`. |
 | `schedule times must increase from zero in elapsed seconds` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | The first record's `time_s` is not 0, a later `time_s` does not exceed the one before, or a record has no `time_s`. Times are seconds since the start of the run, strictly increasing. |
-| `scheduled values must be finite numbers` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A scheduled value is not a JSON number. Every record that holds a field must give it a number; a record that omits a field the schedule uses fails with the JSON library's `key '<name>' not found`, because each scheduled field must appear in every record. |
-| `opening must be in [0,1]` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A scheduled structure `opening` is below 0 or above 1. An opening is the open fraction of the gate. |
+| `scheduled values must be finite numbers` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A scheduled value is not a finite JSON number. A record that omits a field another record of the schedule gives fails with `schedule of '<id>' record <n> lacks <key>`. |
+| `opening must be in [0,1]` | `src/forcing/operationsconfiguration.cpp`, `schedule()` and `Forcing::configureOperations` | A structure `opening`, static or scheduled, is below 0 or above 1. An opening is the open fraction of the gate. |
+| `schedule of '<id>' record <n> lacks <key>` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | Record `n` (zero-based) of the row's schedule omits a field that another record of the same schedule gives. Every record carries every scheduled field; for `concentrations` the text also names the species missing from the record. |
 | `scheduled magnitude/concentration must be nonnegative` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A scheduled structure `scheduled_discharge_m3_s`, outlet group `demand_m3_s`, transfer `discharge_m3_s` or species concentration is negative. Direction comes from the structure type or the transfer's columns, never from the sign of a schedule. |
 | `schedule concentrations must be an object` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | The first record's `concentrations` is not an object. |
 | `unregistered scheduled species: <id>` | `src/forcing/operationsconfiguration.cpp`, `schedule()` | A species in the first record's `concentrations` is not registered, is temperature, or is benthic. Schedule temperature with `temperature_c`. |
@@ -491,7 +494,8 @@ values hold from their time until the next record (Section 2.5).
 | `cloud and albedo must be fractions` | `src/forcing/operationsconfiguration.cpp`, `weatherFields()` | `cloud_fraction` or `albedo` is outside [0, 1]. Give fractions, not percentages. |
 | `pressure must be positive` | `src/forcing/operationsconfiguration.cpp`, `weatherFields()` | `pressure_pa` is zero or negative. It is in pascals (about 101325 at sea level). |
 | `temperature must exceed absolute zero` | `src/forcing/operationsconfiguration.cpp`, `weatherFields()` | `air_temperature_c` or `dew_point_c` is at or below -273.15. Both are in degrees Celsius. |
-| `meteorology records must start at zero` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | `records` is present but is not an array or is empty (the text names the time rule; the cause is the missing records). Give at least one record, or remove `records` and use `values`. |
+| `meteorology records must be an array` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | `records` is present but is not an array. |
+| `meteorology records are empty` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | `records` is an empty array. Give at least one record, or remove `records` and use `values`. |
 | `weather records must increase from time_s = 0` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | The first record's `time_s` is not 0, a later one does not exceed the one before, or a record has no `time_s`. |
 
 ### A.5.4 Sources
@@ -514,7 +518,7 @@ values hold from their time until the next record (Section 2.5).
 | Message | Raised by | Cause and fix |
 | --- | --- | --- |
 | `unknown structure type` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | `type` is not `weir`, `orifice`, `pipe` or `pump`. A `type` that is not a string gives the JSON library's type error. |
-| `both pump control elevations are required` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | A structure gives `start_elevation_m` without `stop_elevation_m`, or the reverse. Level control applies to every structure type, not only pumps; give both or neither. |
+| `a structure's start and stop elevations must be given together` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | A structure gives `start_elevation_m` without `stop_elevation_m`, or the reverse. Level control applies to every structure type, not only pumps; give both or neither. |
 | `outlet width must be nonnegative` | `src/forcing/operationsconfiguration.cpp`, `Forcing::configureOperations` | `outlet_width_m` is negative. |
 | `a weir needs a positive crest length` | `src/forcing/structures.cpp`, `StructureSet::add` | A `weir` has `width_m` zero, negative or omitted (default 0). `width_m` is the crest length in m. |
 | `an orifice or pipe needs a positive flow area` | `src/forcing/structures.cpp`, `StructureSet::add` | An `orifice` or `pipe` has `area_m2` zero, negative or omitted (default 0). |
@@ -902,7 +906,7 @@ The internal mode drives the external mode with arrays it sizes itself, and the 
 | `boundary '<id>' references edge <e>, which is interior; only unpaired edges lie on the boundary` | `BarotropicSolver::addBoundary` | The edge has a face on both sides. `open_boundaries` refuses interior pairs first, with `boundary pair is not an exterior reservoir edge`. |
 | `edge <e> already carries a boundary condition` | `BarotropicSolver::addBoundary` | Two boundaries claim the same edge. `open_boundaries` refuses a repeated edge first, with `boundary edge assigned more than once`. |
 | `boundary index is out of range` | `BarotropicSolver::setBoundaryDischarge`, `BarotropicSolver::setBoundaryStage` | The boundary index names no boundary. Only C++ callers reach it. |
-| `an inflow's specific discharge is positive into the domain` | `BarotropicSolver::setBoundaryDischarge` | A `schedule` record of an `open_boundaries` row sets `specific_discharge_m2_s` below 0. The schedule check does not test the sign, so the error appears when the record takes effect: at set-up for the record at `time_s` 0 (`configuring reservoir operations: <message>`), during the run for later records (`advancing the solver: <message>`). Keep scheduled discharges at 0 or above. |
+| `an inflow's specific discharge is positive into the domain` | `src/forcing/operationsconfiguration.cpp`, `schedule()`; `BarotropicSolver::setBoundaryDischarge` | A `schedule` record of an `open_boundaries` row sets `specific_discharge_m2_s` below 0. Scheduled values are checked when the run is configured (`configuring reservoir operations: <message>`), the same as the static value; the solver repeats the check when a C++ caller sets the discharge during a run. Inflow discharge is positive into the domain in m²/s. |
 | `initialize the solver before setting a storage curve` | `BarotropicSolver::setHypsography` | A C++ caller attached a storage curve before `initialize`. |
 | `a storage curve needs at least two matching elevation/area samples` | `BarotropicSolver::setHypsography` | Arrays differ in length or hold fewer than two samples. The layered mesh checks the same curve first. |
 | `storage-curve elevations must increase strictly` | `BarotropicSolver::setHypsography` | Elevations repeat or decrease. The layered mesh checks first. |

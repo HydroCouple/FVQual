@@ -3,6 +3,7 @@
 
 #include "fvqual/component/fvqualcomponent.h"
 
+#include "fvqual/forcing/seriesfile.h"
 #include "hydrocouplesdk/io/meshdefinition.h"
 #include "hydrocouplesdk/io/uriresolver.h"
 
@@ -48,6 +49,25 @@ public:
             text=nlohmann::json{{"@uri",(*this)[0]}}.dump();message.clear();return true;
         }
         return Base::serialize(type,text,message);
+    }
+};
+
+// A calendar instant written as one string: "2001-09-01 00:00:00", "09/01/2001", ISO with a
+// zone. Accepts a bare JSON string as well as the {"values": ["..."]} form, so a composition
+// can say "start_datetime": "2001-09-01T00:00:00Z".
+class CalendarArgument final : public HydroCouple::SDK::Argument1DString {
+public:
+    using Base=HydroCouple::SDK::Argument1DString;
+    using Base::Base;using Base::initialize;
+    bool initialize(const std::string &value,HydroCouple::IArgument::ArgumentInputType type,std::string &message) override {
+        using AT=HydroCouple::IArgument::ArgumentInputType;
+        if(type==AT::JSON) {
+            try {
+                const auto j=nlohmann::json::parse(value);
+                if(j.is_string()){(*this)[0]=j.get<std::string>();setCurrentArgumentInputType(type);message.clear();return true;}
+            }catch(const std::exception &e){message=e.what();return false;}
+        } else if(type==AT::String){(*this)[0]=value;setCurrentArgumentInputType(type);message.clear();return true;}
+        return Base::initialize(value,type,message);
     }
 };
 
@@ -203,6 +223,12 @@ void FVQualComponent::createArguments()
     (*m_epochArgument)[0] = m_epochJulianDay;
     m_epochArgument->setIsOptional(true);
     addArgument(m_epochArgument.get());
+    m_startDatetime = std::make_unique<CalendarArgument>("start_datetime", &m_settingDimension, 1, m_fileDefinition.get(), this);
+    m_startDatetime->setCaption("Start of the run as calendar text (UTC unless a zone is given); sets epoch_julian_day");
+    m_startDatetime->setIsOptional(true); (*m_startDatetime)[0] = std::string(); addArgument(m_startDatetime.get());
+    m_endDatetime = std::make_unique<CalendarArgument>("end_datetime", &m_settingDimension, 1, m_fileDefinition.get(), this);
+    m_endDatetime->setCaption("End of the run as calendar text; sets duration_s from start_datetime");
+    m_endDatetime->setIsOptional(true); (*m_endDatetime)[0] = std::string(); addArgument(m_endDatetime.get());
     using D = HydroCouple::IUnitDimensions::FundamentalUnitDimension;
     auto setting = [&](const char *id, const char *caption, double initial,
                        const char *units, double length, double time, double temperature = 0) {
@@ -253,7 +279,7 @@ void FVQualComponent::createArguments()
     m_inflowArgument = std::make_unique<RecordedInflowArgument>(
         &m_settingDimension, m_fileDefinition.get(), this);
     addArgument(m_inflowArgument.get());
-    for (const std::string section : {"meteorology", "sources", "structures", "outlet_groups", "open_boundaries", "internal_transfers", "reaction_deck"}) {
+    for (const std::string section : {"meteorology", "sources", "structures", "outlet_groups", "open_boundaries", "internal_transfers", "reaction_deck", "timeseries"}) {
         auto arg = std::make_unique<OperationsArgument>(section, &m_settingDimension, m_fileDefinition.get(), this);
         arg->validator = [this](const nlohmann::json &payload, std::string &message) {
             return m_validationProbe || status() == ComponentStatus::Created || validateOperationsEdit(payload, message);
@@ -300,6 +326,12 @@ bool FVQualComponent::initializeArguments(std::string &message)
     }
     if (m_epochArgument->shape()!=std::vector<int64_t>{1}) {message="epoch_julian_day requires one value";return false;}
     m_epochJulianDay = (*m_epochArgument)[0];
+    const std::string startText = (*m_startDatetime)[0], endText = (*m_endDatetime)[0];
+    if (!startText.empty()) {
+        double day;
+        if (!Forcing::parseDateTime(startText, day)) { message = "start_datetime '" + startText + "' is not calendar text (YYYY-MM-DD HH:MM:SS or MM/DD/YYYY HH:MM:SS, UTC unless a zone is given)"; return false; }
+        m_epochJulianDay = day; (*m_epochArgument)[0] = day;
+    }
     if (m_inflowArgument && !m_inflowArgument->load(message)) return false;
 
     // A supplied mesh is the geometry: its faces are the columns, and the
@@ -358,6 +390,16 @@ bool FVQualComponent::initializeArguments(std::string &message)
     }
 
     if (!readReservoirArguments(message) || !registerConfiguredSpecies(message)) return false;
+    if (!endText.empty()) {
+        double day;
+        if (startText.empty()) { message = "end_datetime needs start_datetime"; return false; }
+        if (m_settings.at("duration_s")->supplied) { message = "give end_datetime or duration_s, not both"; return false; }
+        double seconds;
+        if (!Forcing::parseDateTimeSplit(endText, day, seconds)) { message = "end_datetime '" + endText + "' is not calendar text (YYYY-MM-DD HH:MM:SS or MM/DD/YYYY HH:MM:SS, UTC unless a zone is given)"; return false; }
+        const double duration = Forcing::elapsedSeconds(m_epochJulianDay, day, seconds);
+        if (!(duration > 0)) { message = "end_datetime must be after start_datetime"; return false; }
+        m_endTime = duration; (*m_settings.at("duration_s"))[0] = duration;
+    }
 
     // Every problem, not the first one. `validate()` reports the same set; this
     // is the gate that stops `initialize()` building a mesh it cannot use.
@@ -769,7 +811,8 @@ void FVQualComponent::prepare()
          (m_airTemperature && m_airTemperature->provider()))) {
         setStatus(ComponentStatus::Failed, "Use either meteorology operations or the air-temperature series/input, so the weather source is unambiguous."); return;
     }
-    if (!Forcing::configureOperations(m_solver, m_horizontal, m_registry, operations, message)) {
+    const Forcing::OperationsContext context{referenceDirectory(), m_epochJulianDay, m_endTime};
+    if (!Forcing::configureOperations(m_solver, m_horizontal, m_registry, operations, context, message)) {
         setStatus(ComponentStatus::Failed, "configuring reservoir operations: " + message); return;
     }
 

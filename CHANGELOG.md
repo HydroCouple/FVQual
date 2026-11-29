@@ -6,6 +6,36 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — forcing and boundary series from files, calendar anchors
+
+A new `timeseries` operations section names CSV, CE-QUAL-W2 `.npt`, SWMM `.dat`
+and JSON files; a schedule or the meteorology `records` may be
+`{"@series": {...}}`, which the component expands into ordinary records at the
+union of the series' sample times before validation, so the solver, the C API
+and Composer keep the JSON they had. Schedules gained an object form with
+`interpolation: linear|step`; linear controls ramp between records at the
+internal-step resolution. Operations sections accept `{"@uri": "file.json"}`
+(wrapper or bare value). `start_datetime` and `end_datetime` set the epoch and
+the duration from calendar text (UTC unless a zone is given). File times are
+converted to the model clock on read, with strict or clamped coverage, unit
+scale and offset, and a W2 Julian-day year. Manual 2.1.3, 2.1.4, 2.2.24, 2.4.1,
+2.4.2, 2.4.5; example `forcing-series-files`; tests `test_seriesfiles.cpp`.
+Weather records stay piecewise constant; a schedule that names a step series
+is stepped as a whole. `fvqual run` now gives each component the composition's
+directory as its reference directory, so plain relative paths resolve from any
+working directory. W2 `.npt` lines whose 8-character fields run together are
+split on the fixed grid.
+
+### Changed — operations configuration messages
+
+Empty `schedule` or meteorology `records` arrays are refused as empty rather
+than as a start-time fault; a static structure `opening` outside [0, 1] is
+refused like a scheduled one; the start/stop elevation message no longer names
+pumps alone; a negative scheduled open-boundary `specific_discharge_m2_s` is
+refused when the run is configured; and a record that omits a scheduled field
+reports `schedule of '<id>' record <n> lacks <key>` instead of the JSON
+library's out-of-range text (Appendix A, 2.5).
+
 ### Added — native reactive derivatives and SDK workflow integration
 
 Multispecies native upwind transport and implicit vertical diffusion now chain

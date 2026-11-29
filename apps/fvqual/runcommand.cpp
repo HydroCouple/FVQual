@@ -66,11 +66,13 @@ int runCompositionCommand(int argc, char **argv)
         [&](const std::string &id) -> IModelComponent * {
             auto found = instances.find(id);
             if (found == instances.end())
-                found = instances
-                            .emplace(id, std::make_unique<
-                                             FVQual::Component::FVQualComponent>(
-                                             id, &info))
-                            .first;
+            {
+                auto component = std::make_unique<FVQual::Component::FVQualComponent>(id, &info);
+                // Files a component names itself (series files, a kinetics deck given as a
+                // plain path) resolve against the composition's directory, as @uri paths do.
+                component->setReferenceDirectory(outputBase.string());
+                found = instances.emplace(id, std::move(component)).first;
+            }
             return found->second.get();
         });
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "forcing-series-files-inline", "caption": "The same forcing written inline"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 8, 12, 900, 3600]},
+      "epoch_julian_day": {"values": [2452153.5]},
+      "sources": {
+        "schema": "fvqual.operations/1.0", "section": "sources",
+        "value": [{"id": "river", "column": 0, "placement": "density-matched",
+                   "schedule": {"interpolation": "linear", "records": [
+                     {"time_s": 0,    "discharge_m3_s": 0.5, "temperature_c": 12},
+                     {"time_s": 1800, "discharge_m3_s": 0.7, "temperature_c": 13},
+                     {"time_s": 3600, "discharge_m3_s": 0.9, "temperature_c": 14}]}}]
+      },
+      "structures": {
+        "schema": "fvqual.operations/1.0", "section": "structures",
+        "value": [{"id": "outlet", "type": "pump", "column": 1, "capacity_m3_s": -1.0, "placement": "uniform",
+                   "schedule": {"interpolation": "step", "records": [
+                     {"time_s": 0,    "scheduled_discharge_m3_s": 0.2},
+                     {"time_s": 1800, "scheduled_discharge_m3_s": 0.3},
+                     {"time_s": 3600, "scheduled_discharge_m3_s": 0.3}]}}]
+      },
+      "meteorology": {
+        "schema": "fvqual.operations/1.0", "section": "meteorology",
+        "value": {"values": {"dew_point_c": 5, "shortwave_w_m2": 0},
+                  "records": [
+                     {"time_s": 0,    "air_temperature_c": 18, "wind_speed_m_s": [2.0, 1.2]},
+                     {"time_s": 1800, "air_temperature_c": 20, "wind_speed_m_s": [3.0, 1.8]},
+                     {"time_s": 3600, "air_temperature_c": 21, "wind_speed_m_s": [3.0, 1.8]}]}
+      }
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/fields-inline.csv"}],
+  "run": {"manifest": "output/run-inline.json"}
+}

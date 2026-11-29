@@ -263,6 +263,8 @@ private:
     std::unique_ptr<HydroCouple::SDK::Unit> m_epochUnit;
     std::unique_ptr<HydroCouple::SDK::Quantity> m_epochQuantity;
     std::unique_ptr<HydroCouple::SDK::Argument1DDouble> m_epochArgument;
+    //! Calendar anchors: `start_datetime` sets the epoch, `end_datetime` the duration.
+    std::unique_ptr<HydroCouple::SDK::Argument1DString> m_startDatetime, m_endDatetime;
     std::unique_ptr<Coupling::IntervalTransferReceiver> m_receiver;
     size_t m_nextFrame = 0;
     std::unique_ptr<HydroCouple::SDK::Input1DString> m_liveInflow;

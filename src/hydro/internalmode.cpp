@@ -1868,6 +1868,12 @@ bool InternalModeSolver::applyOperationControls(std::string &message)
         const size_t slot = found == c.times.begin() ? 0 : static_cast<size_t>(found - c.times.begin() - 1);
         if (c.kind == K::Meteorology) { m_meteorology = c.weather.at(slot); continue; }
         double value = c.values.at(slot);
+        if (c.interpolate && slot + 1 < c.times.size()) {
+            // Linear between knots; the step ends at the next knot, so each internal step
+            // samples the ramp at its start (W2's interpolated forcing).
+            const double t0 = c.times[slot], t1 = c.times[slot + 1];
+            if (t1 > t0) value += (c.values[slot + 1] - value) * std::clamp((m_time - t0) / (t1 - t0), 0.0, 1.0);
+        }
         bool ok = true;
         switch (c.kind) {
         case K::SourceDischarge: ok = m_sources.setDischarge(c.index, value, message); break;

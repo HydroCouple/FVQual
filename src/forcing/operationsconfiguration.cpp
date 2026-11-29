@@ -52,7 +52,26 @@ void schedule(const J &row, std::initializer_list<std::pair<const char *, K>> fi
               int index, std::vector<OperationControl> &controls,
               const State::SpeciesRegistry &registry, bool sourceValues = false) {
     if (!row.contains("schedule")) return;
-    const auto &records = row.at("schedule"); require(records.is_array() && !records.empty(), "schedule must have records starting at time_s = 0");
+    const auto &scheduleValue = row.at("schedule");
+    bool interpolate = false;
+    const J *recordsPtr = &scheduleValue;
+    if (scheduleValue.is_object()) {
+        // The object form: {"records": [...], "interpolation": "linear"|"step"}. An {"@series": ...}
+        // object is expanded into this form before configuration (expandSeriesReferences).
+        for (const auto &[name, value] : scheduleValue.items()) {
+            (void)value;
+            require(name == "records" || name == "interpolation", name == "@series"
+                ? "schedule series references must be expanded before configuration (configureOperations with a context)"
+                : "unknown schedule field: " + name + " (a schedule is an array of records, or an object with records and interpolation)");
+        }
+        require(scheduleValue.contains("records"), "schedule object needs records");
+        const std::string mode = scheduleValue.value("interpolation", "step");
+        require(mode == "linear" || mode == "step", "schedule interpolation must be linear or step");
+        interpolate = mode == "linear"; recordsPtr = &scheduleValue.at("records");
+    }
+    const auto &records = *recordsPtr; require(records.is_array(), "schedule records must be an array");
+    require(!records.empty(), "schedule has no records");
+    const std::string owner = row.value("id", std::string());
     double prior = -1;
     std::set<std::string> fieldsUsed;
     for (const auto &r : records) {
@@ -67,14 +86,21 @@ void schedule(const J &row, std::initializer_list<std::pair<const char *, K>> fi
         require(time >= 0 && time > prior && (prior >= 0 || time == 0), "schedule times must increase from zero in elapsed seconds"); prior = time;
     }
     auto add = [&](const std::string &name, K kind, int species = -1, const std::string &speciesId = "") {
-        OperationControl c; c.kind = kind; c.index = index; c.species = species; c.speciesId = speciesId;
+        OperationControl c; c.kind = kind; c.index = index; c.species = species; c.speciesId = speciesId; c.interpolate = interpolate;
+        size_t record = 0;
         for (const auto &r : records) {
+            // Every record carries every scheduled control: name the schedule, record and key when one is missing
+            // rather than surfacing the JSON library's out_of_range text.
+            const std::string where = "schedule of '" + owner + "' record " + std::to_string(record++) + " lacks " + name;
+            require(r.contains(name), where);
+            if (name == "concentrations") require(r.at(name).is_object() && r.at(name).contains(speciesId), where + " for " + speciesId);
             const auto &v = name == "concentrations" ? r.at(name).at(speciesId) : r.at(name);
             require(v.is_number() && std::isfinite(v.get<double>()), "scheduled values must be finite numbers");
             double value = v;
             if (kind == K::StructureOpening) require(value >= 0 && value <= 1, "opening must be in [0,1]");
             if (kind == K::StructureDemand || kind == K::GroupDemand || kind == K::TransferDischarge || (kind == K::SourceValue && species != registry.temperatureIndex()))
                 require(value >= 0, "scheduled magnitude/concentration must be nonnegative");
+            if (kind == K::BoundaryDischarge) require(value >= 0, "an inflow's specific discharge is positive into the domain");
             c.times.push_back(r.at("time_s")); c.values.push_back(value);
         }
         controls.push_back(std::move(c));
@@ -88,7 +114,7 @@ void schedule(const J &row, std::initializer_list<std::pair<const char *, K>> fi
             require(species >= 0 && species != registry.temperatureIndex() && registry.definition(species).isTransported(), "unregistered scheduled species: " + id);
             add("concentrations", K::SourceValue, species, id);
         }
-        for (const auto &r : records) require(r.at("concentrations").size() == first.size(), "each schedule row must contain the same species");
+        for (const auto &r : records) require(r.contains("concentrations") && r.at("concentrations").size() == first.size(), "each schedule row must contain the same species");
     }
 }
 void weatherFields(const J &row, MeteorologyField &weather, int64_t columns) {
@@ -115,8 +141,23 @@ void weatherFields(const J &row, MeteorologyField &weather, int64_t columns) {
 }
 
 bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::HorizontalMesh &mesh,
+                         const State::SpeciesRegistry &registry, const J &data, const OperationsContext &context,
+                         std::string &message) {
+    J expanded = data;
+    if (!expandSeriesReferences(expanded, context, message)) return false;
+    return configureOperations(solver, mesh, registry, expanded, message);
+}
+
+bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::HorizontalMesh &mesh,
                          const State::SpeciesRegistry &registry, const J &data, std::string &message) {
     try {
+        if (data.is_object() && data.contains("timeseries")) {
+            // A document that still names series has not been expanded: do it with a default context
+            // (paths against the working directory, the 1970 epoch, no coverage end check).
+            J expanded = data; OperationsContext context;
+            if (!expandSeriesReferences(expanded, context, message)) return false;
+            return configureOperations(solver, mesh, registry, expanded, message);
+        }
         keys(data, {"meteorology", "sources", "structures", "outlet_groups", "open_boundaries", "internal_transfers"});
         SourceSet sources; StructureSet structures; OutletGroupSet groups; TransferSet transfers;
         std::vector<OperationControl> controls;
@@ -144,7 +185,7 @@ bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::Horizont
             weatherFields(met.value("values", J::object()), weather, mesh.faceCount());
             OperationControl c; c.kind = K::Meteorology;
             if (met.contains("records")) {
-                const auto &records = met["records"]; require(records.is_array() && !records.empty(), "meteorology records must start at zero");
+                const auto &records = met["records"]; require(records.is_array(), "meteorology records must be an array"); require(!records.empty(), "meteorology records are empty");
                 double prior = -1;
                 for (const auto &r : records) {
                     double t = number(r, "time_s", -1); require(t >= 0 && t > prior && (prior >= 0 || t == 0), "weather records must increase from time_s = 0"); prior = t;
@@ -173,10 +214,11 @@ bool configureOperations(Hydro::InternalModeSolver &solver, const Mesh::Horizont
             const std::string type = row.at("type"); require(types.contains(type), "unknown structure type"); s.type = types.at(type);
             s.crestElevation = number(row, "crest_elevation_m", 0); s.coefficient = number(row, "coefficient", 0);
             s.width = number(row, "width_m", 0); s.area = number(row, "area_m2", 0); s.opening = number(row, "opening", 1);
+            require(s.opening >= 0 && s.opening <= 1, "opening must be in [0,1]");
             s.tailwaterElevation = number(row, "tailwater_elevation_m", -1e30); s.capacity = number(row, "capacity_m3_s", 0);
             s.scheduled = row.contains("scheduled_discharge_m3_s"); s.scheduledDischarge = number(row, "scheduled_discharge_m3_s", 0);
             s.controlled = row.contains("start_elevation_m") || row.contains("stop_elevation_m");
-            require(!s.controlled || (row.contains("start_elevation_m") && row.contains("stop_elevation_m")), "both pump control elevations are required");
+            require(!s.controlled || (row.contains("start_elevation_m") && row.contains("stop_elevation_m")), "a structure's start and stop elevations must be given together");
             s.startElevation = number(row, "start_elevation_m", 0); s.stopElevation = number(row, "stop_elevation_m", 0);
             s.placement = placement(row, "placement", Placement::SelectiveWithdrawal); s.outletWidth = number(row, "outlet_width_m", 0);
             require(s.outletWidth >= 0, "outlet width must be nonnegative");

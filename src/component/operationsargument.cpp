@@ -16,11 +16,20 @@ nlohmann::json OperationsArgument::value() const { return nlohmann::json::parse(
 bool OperationsArgument::initialize(const std::string &text, AT type, std::string &message) {
     try {
         std::string content = text;
-        if (type == AT::File || type == AT::URL) {
+        bool fromFile = type == AT::File || type == AT::URL;
+        if (type == AT::JSON) {
+            // A payload that names a file is that file, read now (the SDK has rebased a relative path).
+            std::string uri;
+            if (HydroCouple::SDK::IO::jsonUriReference(text, uri)) { if (!HydroCouple::SDK::IO::readReference(uri, content, message)) return false; fromFile = true; }
+        } else if (fromFile) {
             if (!HydroCouple::SDK::IO::readReference(text, content, message)) return false;
-        } else if (type != AT::JSON) throw std::invalid_argument("operations require JSON or a local JSON file");
+        } else throw std::invalid_argument("operations require JSON or a local JSON file");
         auto data = nlohmann::json::parse(content);
-        if (data.value("schema", std::string()) != "fvqual.operations/1.0" || data.at("section") != m_section || data.size() != 3)
+        const auto shaped = [&](const nlohmann::json &v) { return m_section == "meteorology" ? v.is_object() : m_section == "reaction_deck" ? v.is_string() : v.is_array(); };
+        // A file may hold the bare value; the section is the argument it was given to.
+        if (fromFile && !(data.is_object() && data.contains("schema")) && shaped(data))
+            data = nlohmann::json{{"schema", "fvqual.operations/1.0"}, {"section", m_section}, {"value", data}};
+        if (!data.is_object() || data.value("schema", std::string()) != "fvqual.operations/1.0" || data.value("section", std::string()) != m_section || data.size() != 3)
             throw std::invalid_argument("expected fvqual.operations/1.0 with matching section and value");
         const auto &v = data.at("value");
         if (!(m_section == "meteorology" ? v.is_object() : m_section == "reaction_deck" ? v.is_string() : v.is_array()))

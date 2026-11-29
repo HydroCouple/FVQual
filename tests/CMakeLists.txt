@@ -45,6 +45,7 @@ add_executable(fvqual_tests
     test_reservoircontract.cpp
     test_liveinflows.cpp
     test_operations.cpp
+    test_seriesfiles.cpp
     test_grossturnover.cpp
     test_fvqualplugin.cpp
     test_fvqualmeshargument.cpp
