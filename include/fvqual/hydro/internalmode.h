@@ -526,6 +526,10 @@ public:
 
     /*!
      * \brief Incident shortwave and optical properties (runtime-settable).
+     *
+     * With meteorology enabled and neither `incidentShortwave` nor
+     * `incidentPerColumn` set, the light field is lit by the meteorology's net
+     * shortwave, as the heat budget is.
      */
     [[nodiscard]] Kinetics::LightOptions &lightOptions() noexcept
     {
@@ -730,6 +734,7 @@ private:
      * A member rather than a local so the per-step fill does not allocate.
      */
     std::vector<double> m_incidentShortwave;
+    std::vector<double> m_withdrawable; //!< Per-column release a substep can supply (m³/s).
 
     /*!
      * \brief Per-column surface wind stress (Pa), refreshed each step.

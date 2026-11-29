@@ -2751,7 +2751,7 @@ the solver's gravity *g* (9.80665 m/s² by default) and opening *o*; every ratin
 | weir | \f$ Q = C\,L\,H^{3/2} \f$; with tailwater above the crest, \f$ Q \left(1 - (H_t/H)^{3/2}\right)^{0.385} \f$ with \f$ H_t = z_t - z_c \f$ (Villemonte), and 0 once \f$ H_t \ge H \f$ |
 | orifice | \f$ Q = C\,A\,o\,\sqrt{2 g \Delta h} \f$, with \f$ \Delta h = H \f$ for a free outfall and \f$ \eta - z_t \f$ once the tailwater is above the center |
 | pipe | \f$ Q = C\,A\,o\,\sqrt{2 g (\eta - \max(z_t, z_c))} \f$ (runs full) |
-| pump | \f$ \vert \mathrm{capacity} \vert \f$, independent of head and opening |
+| pump | \f$ \vert \mathrm{capacity} \vert \f$, independent of head and opening; a pump that withdraws takes no more than its column holds above the dry depth over each substep, so it runs dry instead of emptying the column |
 
 Remarks:
 - Weirs, orifices, pipes and pumps with negative capacity release water from their column; a pump
@@ -3221,12 +3221,10 @@ Remarks:
   (@ref fvq_engine_ch2_deck_examples, `deck-unbound`).
 - Names that differ only in case (a constant `k` and a species `K`, or species `Dye` and `dye`) are
   refused when the network is compiled, since either would bind every reference to the other.
-- **`__LIGHT__` is zero in a composition run.** The kinetic light field is marched from an
-  incident irradiance that only the C++ API sets, through the solver's `lightOptions()` accessor
-  ([include/fvqual/hydro/internalmode.h](../../../../include/fvqual/hydro/internalmode.h)); the
-  `meteorology` shortwave drives the heat budget's own solar field, not this one. A rate law that uses
-  `__LIGHT__` (algal growth, photolysis) therefore runs with no light. Verified with a run that set
-  `shortwave_w_m2` 400 and a species whose rate was `__LIGHT__`: the species stayed at 0.
+- **`__LIGHT__` follows the meteorology.** With a `met_air_temperature` series or a `meteorology`
+  section, the kinetic light field is lit by the same net shortwave as the heat budget. A deck that
+  uses `__LIGHT__` without either is refused while the composition loads (the `msg-light-dark`
+  case): `a rate law uses __LIGHT__, but no shortwave reaches the light field; give met_air_temperature or a meteorology section`.
 - `__AGE__` (the water-age species of the C++ template) is not registered by a deck; declare an
   ordinary species for age, as in @ref fvq_engine_ch2_deck_templates.
 
@@ -3280,8 +3278,8 @@ decay template to agree to round-off.
 | First-order decay | `id` (`TRACER`, g/m3), optional benthic receiver (g/m2) | `id WATER 0 - k * theta ^ (__TEMPERATURE__ - 20) * id`, k = rate per day / 86400 (no law when the rate is 0; no `theta` term when θ = 1, default 1.047); optional settling velocity per day / 86400 |
 | Dissolved oxygen | `DO`, `CBOD`, and optionally `NH4`, `NO3`, `PO4`, `ALGAE` (g/m3) | CBOD oxidation, nitrification (4.57 g O₂/g N), algal growth limited by `__LIGHT__` and nutrients, respiration and mortality, surface reaeration `kL (saturation − DO)`, a bed oxygen demand, algal settling and self-shading |
 
-Because `__LIGHT__` is zero in a composition, the algal growth term of the dissolved-oxygen template
-does nothing when it is written as a deck and run with `fvqual run`.
+Written as a deck and run with `fvqual run`, the algal growth term of the dissolved-oxygen template
+needs meteorology to light it (`__LIGHT__`, Section 2.6.5).
 
 Example:
 The `deck-template` example writes the first-order decay template (coliform decay, k₂₀ = 0.8/day,

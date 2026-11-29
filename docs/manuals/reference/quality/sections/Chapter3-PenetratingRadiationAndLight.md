@@ -12,12 +12,12 @@ class, `Kinetics::LightField`, is run twice per step with different inputs:
 | Field | Purpose | Incident at the surface | Surface absorption | Background attenuation | Constituent shading | When marched |
 | --- | --- | --- | --- | --- | --- | --- |
 | Heating field (the solver's `solarField()`) | Heats the water | net shortwave \f$(1-\alpha_{\mathrm{sw}})S\f$ per column | \f$\beta\f$ = `surface_absorption` (default 0.45) | `solar_attenuation_m_inv` (default 0.45 1/m) | none | every step with meteorology enabled, in the surface-heat update |
-| Kinetics field (the solver's `light()`) | The `__LIGHT__` field rate laws read | `LightOptions.incidentShortwave` (default 0 W/m²) | `LightOptions.surfaceAbsorption` (default 0.45) | `LightOptions.backgroundAttenuation` (default 0.25 1/m) | `[LIGHT]` coefficients per species | each step, just before the reactions, only when a rate law references `__LIGHT__` |
+| Kinetics field (the solver's `light()`) | The `__LIGHT__` field rate laws read | with meteorology enabled, the same net shortwave \f$(1-\alpha_{\mathrm{sw}})S\f$ per column, unless a C++ host sets `LightOptions.incidentShortwave` or `incidentPerColumn` | `LightOptions.surfaceAbsorption` (default 0.45) | `LightOptions.backgroundAttenuation` (default 0.25 1/m) | `[LIGHT]` coefficients per species | each step, just before the reactions, only when a rate law references `__LIGHT__` |
 
 They are separate because heating follows the whole spectrum through clear water while
 photosynthesis responds to the photosynthetically active band and is shaded by algae; one field
-would force one attenuation to stand for both. Section 3.5 states a limitation of the kinetics field
-in composition runs that a user must know before writing a light-limited rate law.
+would force one attenuation to stand for both. Section 3.5 states where the kinetics field's light
+comes from in composition runs.
 
 How the absorbed heating energy changes cell temperature is in
 @ref fvq_quality_ref_ch4_thermal_column; this chapter covers the optics.
@@ -120,16 +120,17 @@ species without a coefficient does not shade. A negative coefficient is refused
 (`specific attenuation must be non-negative`), since it would be a constituent that creates light
 and could make the attenuation negative and the march grow without bound.
 
-**Incident light in composition runs.** The kinetics field's incident irradiance is
-`LightOptions.incidentShortwave`, which only a C++ program sets through the
-solver's `lightOptions()`. Nothing in the composition component, the operations
-configuration or the C API sets it: the meteorology record's `shortwave_w_m2` reaches the heating
-field only. In a run started from a composition document `__LIGHT__` is therefore zero in every cell,
-whatever the weather, and a light-limited growth term is zero. A check run in this edition's
-artifacts (a one-cell basin, 500 W/m² shortwave through `meteorology`, a species whose rate is
-`__LIGHT__ / 1000`) ends with that species at exactly 0 while `budget_heat_shortwave` records
-470,000 J. The surface absorption and background attenuation of the kinetics field are likewise
-fixed at 0.45 and 0.25 1/m for composition runs.
+**Incident light in composition runs.** With meteorology enabled (a `met_air_temperature` series or a
+`meteorology` section), the kinetics field is marched every step from the meteorology's net shortwave
+\f$(1-\alpha_{\mathrm{sw}})S\f$ per column, the same sun the heating field receives, unless a C++
+host has set `LightOptions.incidentShortwave` or `incidentPerColumn` itself. A composition whose
+deck uses `__LIGHT__` without meteorology is refused when it is prepared
+(`a rate law uses __LIGHT__, but no shortwave reaches the light field; give met_air_temperature or a meteorology section`),
+since a dark light field would run and look plausible. The surface absorption and background
+attenuation of the kinetics field remain fixed at 0.45 and 0.25 1/m for composition runs.
+`ReactionNetworkSolver.MeteorologyShortwaveLightsTheKineticLightField` checks that the meteorology's
+light and the same light passed by a host give the same result, and the `msg-light-dark` example the
+refusal.
 
 ## 3.6 Numerical safeguards
 
@@ -148,8 +149,8 @@ fixed at 0.45 and 0.25 1/m for composition runs.
   background attenuation chosen for the run.
 - Radiation intercepted by banks or reaching the bed is absorbed in the adjacent water at once; there
   is no sediment heat store.
-- The kinetics field's incident irradiance is not connected to meteorology in composition runs
-  (Section 3.5).
+- In composition runs the kinetics field takes its incident light from meteorology; its surface
+  absorption and background attenuation are fixed (Section 3.5).
 - Irradiance is uniform over the horizontal extent of a cell.
 
 ## 3.8 Verification

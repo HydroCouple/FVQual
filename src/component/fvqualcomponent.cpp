@@ -866,6 +866,19 @@ void FVQualComponent::prepare()
         m_solver.enableMeteorology();
     }
 
+    // __LIGHT__ is driven by the meteorology's shortwave, the only incident
+    // light a composition can give. Without it every light-driven law would
+    // run in the dark, which runs and looks plausible; refuse instead.
+    if (m_solver.reactions().usesLight() && !m_solver.meteorologyEnabled() &&
+        m_solver.lightOptions().incidentPerColumn == nullptr &&
+        m_solver.lightOptions().incidentShortwave == 0.0)
+    {
+        setStatus(ComponentStatus::Failed,
+                  "a rate law uses __LIGHT__, but no shortwave reaches the light field; "
+                  "give met_air_temperature or a meteorology section");
+        return;
+    }
+
     // No rebinding of m_vertical here, deliberately. It was bound in
     // createOutputs() to `m_layered`, and `build()` mutates that object in
     // place rather than replacing it, so the coordinate is already describing

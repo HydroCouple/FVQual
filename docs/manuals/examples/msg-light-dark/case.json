@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "msg-light-dark"},
+  "components": [{
+    "id": "reservoir",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [2, 3]},
+      "geometry_values": {"values": [200, 50, 4, 20, 900, 3600]},
+      "maximum_time_step_s": {"values": [300]},
+      "kinetics_file": {"@uri": "algae.rxn"}
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"}
+}

@@ -272,9 +272,17 @@ public:
      * \param[in]     surfaceElevation Water-surface elevation per column (m).
      * \param[in,out] sources          Source set to update.
      * \param[out]    message          Failure description when returning false.
+     * \param[in]     withdrawable     Optional: per column, the largest total
+     *                                 release (m³/s) the column can supply over
+     *                                 the coming substep. A withdrawing pump is
+     *                                 capped at what is left of it after the
+     *                                 releases before it, so it runs dry instead
+     *                                 of draining the column; empty applies no
+     *                                 cap.
      */
     [[nodiscard]] bool update(std::span<const double> surfaceElevation,
-                              SourceSet &sources, std::string &message);
+                              SourceSet &sources, std::string &message,
+                              std::span<const double> withdrawable = {});
 
     /*!
      * \brief Discharge computed for a structure on the last update (m³/s),
@@ -327,6 +335,7 @@ private:
     std::vector<int>       m_sourceIndex;
     std::vector<double>    m_discharge;
     std::vector<char>      m_running;
+    std::vector<double>    m_remaining; //!< Per-column release still available (m³/s).
     double                 m_gravity = 9.80665; //!< Rating gravity (m/s²).
 };
 

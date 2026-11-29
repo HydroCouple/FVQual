@@ -352,6 +352,32 @@ TEST(Structures, TheSolversGravityRatesItsOrifices)
 
 // ── The feedback that matters ─────────────────────────────────────────────
 
+// A withdrawing pump draws its capacity whatever the head, so with no level
+// control it emptied its column and the run failed; it now runs dry instead.
+TEST(Structures, AnUncontrolledPumpRunsDryWithoutEmptyingItsColumn)
+{
+    Reservoir reservoir;
+    // One 10 m x 10 m column, 1 m deep: 100 m³ that a 1 m³/s pump empties in
+    // 100 s.
+    reservoir.build(1, 2, 10.0, 10.0, /*bed=*/-1.0, /*surface=*/0.0);
+
+    std::string message;
+    Structure   pump;
+    pump.id        = "drain";
+    pump.type      = StructureType::Pump;
+    pump.capacity  = -1.0;
+    pump.placement = Placement::Uniform;
+    ASSERT_GE(reservoir.solver.structures().add(pump, reservoir.solver.sources(), message), 0)
+        << message;
+
+    ASSERT_TRUE(reservoir.solver.advance(300.0, message)) << message;
+
+    const double dry   = reservoir.solver.external().options().dryDepth;
+    const double depth = reservoir.solver.external().depth()[0];
+    EXPECT_GE(depth, dry * (1.0 - 1.0e-9)) << "the column went below the dry depth";
+    EXPECT_LT(depth, 0.01) << "the pump should have drawn the column down to dry";
+}
+
 TEST(Structures, ReservoirDrawsDownToItsWeirCrestAndStops)
 {
     // The integration test, and the one a prescribed discharge would fail. As

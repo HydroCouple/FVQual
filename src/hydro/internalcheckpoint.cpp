@@ -63,6 +63,7 @@ InternalModeSolver::InternalModeSolver(const InternalModeSolver &other, Checkpoi
     m_useMeteorology(other.m_useMeteorology),
     m_solarAttenuation(other.m_solarAttenuation),
     m_incidentShortwave(other.m_incidentShortwave),
+    m_withdrawable(other.m_withdrawable),
     m_windStressX(other.m_windStressX),
     m_windStressY(other.m_windStressY),
     m_shearSquared(other.m_shearSquared),

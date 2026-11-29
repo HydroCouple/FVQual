@@ -1429,6 +1429,50 @@ TEST(ReactionNetwork, NamesThatDifferOnlyInCaseAreRefused)
     }
 }
 
+// A composition cannot set lightOptions(), so with meteorology on its net
+// shortwave must be the light field's sun; the light field used to stay dark.
+// The same basin lit by the meteorology alone and by the host passing the same
+// net shortwave explicitly must agree to the bit.
+TEST(ReactionNetworkSolver, MeteorologyShortwaveLightsTheKineticLightField)
+{
+    constexpr double shortwave = 400.0;
+    constexpr double albedo    = 0.06;
+    constexpr double c0        = 1.0;
+    constexpr int    columns   = 4;
+    constexpr int    layers    = 6;
+
+    const auto grow = [&](bool hostSetsLight) {
+        Basin basin;
+        basin.suppressVerticalMixing();
+        basin.build(columns, layers, 200.0, 40.0, 12.0, uniform(12.0), uniform(c0));
+
+        basin.solver.lightOptions().surfaceAbsorption     = 0.0;
+        basin.solver.lightOptions().backgroundAttenuation = 0.5;
+        basin.solver.enableMeteorology();
+        basin.solver.meteorology().shortwave.setUniform(shortwave);
+        basin.solver.meteorology().albedo.setUniform(albedo);
+        const std::vector<double> net(columns, (1.0 - albedo) * shortwave);
+        if (hostSetsLight)
+            basin.solver.lightOptions().incidentPerColumn = &net;
+
+        std::string message;
+        EXPECT_TRUE(basin.solver.reactions().addConstant("mu", 0.002, message)) << message;
+        EXPECT_TRUE(basin.solver.reactions().addConstant("ks", 150.0, message)) << message;
+        EXPECT_TRUE(basin.solver.reactions().addRate(
+            "DYE", "mu * __LIGHT__ / (ks + __LIGHT__) * DYE", message))
+            << message;
+        EXPECT_TRUE(basin.solver.compileReactions(message)) << message;
+        for (int i = 0; i < 20; ++i)
+            EXPECT_TRUE(basin.solver.step(10.0, message)) << message;
+        return basin.state.speciesAt(basin.dye, basin.layered.cell(0, 0));
+    };
+
+    const double byMeteorology = grow(false);
+    const double byHost        = grow(true);
+    EXPECT_GT(byMeteorology, 1.2 * c0) << "the meteorology's sun did not reach the light field";
+    EXPECT_EQ(byMeteorology, byHost);
+}
+
 TEST(ReactionNetworkSolver, LightLimitedGrowthUsesEachLayersOwnIrradiance)
 {
     // What the whole of F6.2a exists for. Growth is light-limited, light falls

@@ -483,6 +483,15 @@ public:
     [[nodiscard]] double totalVolume() const noexcept;
 
     /*!
+     * \brief Water a column holds above an elevation (m³): between \p level
+     *        and the current surface, from the storage curve when it has one.
+     *
+     * \param[in] column Column index.
+     * \param[in] level  Elevation (m); 0 is returned at or above the surface.
+     */
+    [[nodiscard]] double volumeAbove(int64_t column, double level) const noexcept;
+
+    /*!
      * \brief Elapsed simulated time (s).
      */
     [[nodiscard]] double time() const noexcept { return m_time; }

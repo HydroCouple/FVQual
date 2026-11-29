@@ -1411,6 +1411,22 @@ void BarotropicSolver::resetFluxAccumulation() noexcept
     m_accumulationInterval = 0.0;
 }
 
+double BarotropicSolver::volumeAbove(int64_t column, double level) const noexcept
+{
+    const size_t i       = static_cast<size_t>(column);
+    const double surface = m_eta[i];
+    if (level >= surface)
+        return 0.0;
+    const double area = m_mesh->faceArea()[i];
+    const double bed  = surface - m_h[i];
+    const bool   curved = m_hasHypsography && !m_storage.empty() &&
+                        !m_storage[i].elevation.empty();
+    if (!curved)
+        return (surface - std::max(level, bed)) * area;
+    return storageVolume(column, surface, area, bed) -
+           storageVolume(column, std::max(level, bed), area, bed);
+}
+
 double BarotropicSolver::totalVolume() const noexcept
 {
     const std::vector<double> &area = m_mesh->faceArea();

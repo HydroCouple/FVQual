@@ -294,7 +294,20 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
             if (m_structures.count() == 0)
                 return true;
 
-            if (!m_structures.update(surfaceElevation, m_sources, error))
+            // What each column can release over this substep without going
+            // below the external mode's dry depth: a pump caps itself at it.
+            const std::vector<double> &depth = m_external.depth();
+            const double dry = m_external.options().dryDepth;
+            m_withdrawable.resize(surfaceElevation.size());
+            for (size_t c = 0; c < surfaceElevation.size(); ++c)
+            {
+                const double bed = surfaceElevation[c] - depth[c];
+                m_withdrawable[c] = substep > 0.0
+                    ? m_external.volumeAbove(static_cast<int64_t>(c), bed + dry) / substep
+                    : 0.0;
+            }
+
+            if (!m_structures.update(surfaceElevation, m_sources, error, m_withdrawable))
                 return false;
 
             m_sources.columnTotals(columnSource);
@@ -2270,7 +2283,23 @@ bool InternalModeSolver::step(double dt, std::string &message)
         // cell with a species loop inside, unlike the depth field above, which
         // is one subtraction and not worth branching on.
         if (m_reactions.usesLight())
-            m_light.update(mesh, *m_state, m_lightOptions);
+        {
+            // With meteorology on, its net shortwave is the light field's sun,
+            // as it is the heat budget's, unless the host set the incident
+            // irradiance itself. Without this a composition, which cannot set
+            // lightOptions(), ran its light-driven laws in the dark.
+            Kinetics::LightOptions options = m_lightOptions;
+            if (m_useMeteorology && options.incidentPerColumn == nullptr &&
+                options.incidentShortwave == 0.0)
+            {
+                m_incidentShortwave.resize(static_cast<size_t>(mesh.columnCount()));
+                for (int64_t c = 0; c < mesh.columnCount(); ++c)
+                    m_incidentShortwave[static_cast<size_t>(c)] =
+                        (1.0 - m_meteorology.albedo.at(c)) * m_meteorology.shortwave.at(c);
+                options.incidentPerColumn = &m_incidentShortwave;
+            }
+            m_light.update(mesh, *m_state, options);
+        }
 
         Kinetics::DerivedFields fields;
         fields.light     = m_light.meanIrradiance();

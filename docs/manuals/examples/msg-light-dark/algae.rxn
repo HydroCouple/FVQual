@@ -1,0 +1,13 @@
+; Light-limited algal growth. Without met_air_temperature or a meteorology
+; section no shortwave reaches the light field, so the model is refused.
+[SPECIES]
+;; id    units   initial
+   ALG    g/m3    1.0
+
+[CONSTANTS]
+   mu     1.0/86400
+   ks     150
+
+[RATES]
+;; species  scope    expression
+   ALG      WATER    mu * __LIGHT__ / (ks + __LIGHT__) * ALG

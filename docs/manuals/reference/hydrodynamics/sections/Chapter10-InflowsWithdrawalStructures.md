@@ -173,7 +173,7 @@ coefficient (`coefficient`; zero selects the type default) and \f$g\f$ the confi
 | Weir (`weir`) | \f$C L_w H^{3/2}\f$, \f$H = \eta - z_c\f$; times \f$\left[ 1 - (h_t/H)^{3/2} \right]^{0.385}\f$ when \f$0 < h_t = z_t - z_c < H\f$; zero when \f$h_t \ge H\f$ | 1.84 (SI sharp-crested) | crest length \f$L_w\f$ (`width_m`) > 0 |
 | Orifice (`orifice`) | \f$C A \gamma \sqrt{2 g \Delta H}\f$, \f$\Delta H = \eta - z_c\f$ when \f$z_t \le z_c\f$, else \f$\eta - z_t\f$ | 0.62 | area \f$A\f$ (`area_m2`) > 0 |
 | Pipe (`pipe`) | \f$C A \gamma \sqrt{2 g \Delta H}\f$, \f$\Delta H = \eta - \max(z_t, z_c)\f$ | 0.80 (absorbs entrance and friction losses) | area > 0 |
-| Pump (`pump`) | \f$\vert Q_{\mathrm{cap}} \vert\f$, independent of head | — | capacity (`capacity_m3_s`) ≠ 0 |
+| Pump (`pump`) | \f$\vert Q_{\mathrm{cap}} \vert\f$, independent of head; a withdrawal is capped at \f$(V - V_{\mathrm{dry}})/\Delta t_{\mathrm{sub}}\f$, the water above the dry depth over the substep, less the column's other releases | — | capacity (`capacity_m3_s`) ≠ 0 |
 
 *Table 10-1 Rating laws. \f$\gamma\f$ is the gate opening (`opening`, default 1), clamped to [0, 1].
 Weirs, orifices and pipes return zero when \f$\eta \le z_c\f$ or the driving head is not positive.*

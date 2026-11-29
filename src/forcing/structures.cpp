@@ -279,8 +279,10 @@ bool StructureSet::clearSchedule(int index, std::string &message)
 }
 
 bool StructureSet::update(std::span<const double> surfaceElevation, SourceSet &sources,
-                          std::string &message)
+                          std::string &message, std::span<const double> withdrawable)
 {
+    m_remaining.assign(withdrawable.begin(), withdrawable.end());
+
     for (size_t s = 0; s < m_structures.size(); ++s)
     {
         const Structure &structure = m_structures[s];
@@ -326,10 +328,22 @@ bool StructureSet::update(std::span<const double> surfaceElevation, SourceSet &s
         if (structure.scheduled)
             magnitude = std::min(magnitude, std::abs(structure.scheduledDischarge));
 
+        // A withdrawing pump draws its capacity whatever the head, so it is
+        // the one structure that can empty its column; it takes no more than
+        // the column has left. Every release counts against what is left.
+        const bool adds = structure.type == StructureType::Pump && structure.capacity > 0.0;
+        if (!adds && !m_remaining.empty())
+        {
+            double &left = m_remaining[static_cast<size_t>(structure.column)];
+            if (structure.type == StructureType::Pump)
+                magnitude = std::min(magnitude, std::max(0.0, left));
+            left -= magnitude;
+        }
+
         // Outlet works release; a pump follows the sign of its capacity.
         double signed_ = -magnitude;
 
-        if (structure.type == StructureType::Pump && structure.capacity > 0.0)
+        if (adds)
             signed_ = magnitude;
 
         m_discharge[s] = signed_;

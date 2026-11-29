@@ -122,7 +122,8 @@ Compilation refuses:
 
 At integration, a law that reads a derived field the caller did not supply is refused
 (`a rate law references <name> but that field was not supplied`); the solver supplies all three. A
-derived field is only as good as its source: in composition runs `__LIGHT__` is zero everywhere
+derived field is only as good as its source: in composition runs `__LIGHT__` follows the
+meteorology's shortwave, and a deck using it without meteorology is refused
 (@ref fvq_quality_ref_ch3_light "Section 3.5").
 
 Two kinds of species id cannot be written in an expression: an id containing `-` (legal in the
