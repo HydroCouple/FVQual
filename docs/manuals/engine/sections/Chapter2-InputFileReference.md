@@ -2919,16 +2919,16 @@ after a minute, and a surface skimmer from column 0 to the bed of column 2:
 @verbinclude ops-transfers/case.json
 
 ```text
-60,water_volume,0,90000
+60,water_volume,0,90000.000000000015
 60,budget_water_transfer_in,0,9
 60,budget_water_transfer_out,0,9
-60,budget_heat_transfer_in,0,652989799.03304529
-60,budget_heat_transfer_out,0,652989799.03304529
-120,water_volume,0,90000.000000000044
+60,budget_heat_transfer_in,0,652989800.41550827
+60,budget_heat_transfer_out,0,652989800.41550827
+120,water_volume,0,90000
 120,budget_water_transfer_in,0,24
 120,budget_water_transfer_out,0,24
-120,budget_heat_transfer_in,0,1682596345.7890093
-120,budget_heat_transfer_out,0,1682596345.7890093
+120,budget_heat_transfer_in,0,1682596352.1514709
+120,budget_heat_transfer_out,0,1682596352.1514709
 ```
 
 (0.1 + 0.05) × 60 = 9 m³ by 60 s and 9 + (0.2 + 0.05) × 60 = 24 m³ by 120 s; the volume does not

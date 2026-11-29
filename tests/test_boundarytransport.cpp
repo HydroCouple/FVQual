@@ -463,6 +463,75 @@ TEST(BoundaryTransport, ADenseInflowPlungesAndAUniformOneDoesNot)
         << " m";
 }
 
+// A density-matched inflow is placed by its temperature, and a boundary's was
+// set only in transport, after placement: on the first step at the 10 degC
+// default, and an ambient one stayed at that level for good. In this 20 to
+// 10 degC column every layer is warmer than 10 degC, so that level is the bed.
+namespace {
+double placedBoundaryInflow(Channel &channel)
+{
+    const auto &sources = channel.solver.sources();
+
+    for (int i = 0; i < sources.count(); ++i)
+    {
+        const auto &source = sources.source(i);
+
+        if (source.origin == FVQual::Forcing::SourceOrigin::Boundary && source.discharge > 0.0)
+            return sources.placedElevation()[static_cast<size_t>(i)];
+    }
+
+    ADD_FAILURE() << "no inflowing boundary source";
+    return 0.0;
+}
+
+void stratify(Channel &channel)
+{
+    channel.build(10, 8, 500.0, 40.0, 16.0, /*waterTemperature=*/20.0);
+
+    for (int64_t c = 0; c < channel.layered.columnCount(); ++c)
+    {
+        for (int k = 0; k < channel.layers; ++k)
+        {
+            const double z = -0.5 * (channel.layered.z(c, k) + channel.layered.z(c, k + 1));
+            channel.state.speciesAt(channel.temperature, channel.layered.cell(c, k)) =
+                20.0 - 10.0 * z / 16.0;
+        }
+    }
+
+    channel.openEnds(0.25, 0.0);
+}
+} // namespace
+
+TEST(BoundaryTransport, APrescribedWarmInflowIsPlacedByItsOwnTemperatureFromTheFirstStep)
+{
+    // 19 degC settles under the 19.4 degC top layer, in the layer centered at -3 m.
+    Channel channel;
+    ASSERT_NO_FATAL_FAILURE(stratify(channel));
+
+    std::string message;
+    ASSERT_TRUE(channel.solver.setBoundaryValue(
+        channel.inlet, SpeciesRegistry::kTemperature, 19.0, message))
+        << message;
+    ASSERT_TRUE(channel.solver.step(4.0, message)) << message;
+
+    EXPECT_NEAR(placedBoundaryInflow(channel), -3.0, 0.1);
+}
+
+TEST(BoundaryTransport, AnAmbientInflowIsPlacedAtItsColumnsMeanTemperature)
+{
+    // The column holds a mean of 15 degC, which settles in the layer centered
+    // at -9 m (14.4 degC), not at the bed.
+    Channel channel;
+    ASSERT_NO_FATAL_FAILURE(stratify(channel));
+
+    std::string message;
+    for (int i = 0; i < 3; ++i)
+    {
+        ASSERT_TRUE(channel.solver.step(4.0, message)) << message;
+        EXPECT_NEAR(placedBoundaryInflow(channel), -9.0, 0.1) << "step " << i;
+    }
+}
+
 // ── Refusals ──────────────────────────────────────────────────────────────
 
 TEST(BoundaryTransport, MisuseIsRefused)

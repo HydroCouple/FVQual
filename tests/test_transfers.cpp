@@ -214,6 +214,26 @@ TEST(Transfers, MalformedTransfersAreRefused)
 
 // ── Bookkeeping ───────────────────────────────────────────────────────────
 
+TEST(Transfers, TheOutfallFindsTheLevelOfTheWaterItCarriesOnTheFirstStep)
+{
+    // A density-matched outfall is placed by the temperature it carries, but
+    // that was set only in transport, after placement: the first step placed
+    // it with the 10 degC default, at the bed (-19 m). The intake's withdrawal
+    // zone delivers about 18.7 degC, which settles under the 19.9 degC layer
+    // in the 18.5 degC one centered at -5 m.
+    Basin basin;
+    ASSERT_NO_FATAL_FAILURE(basin.build(22.0, 8.0));
+    const int transfer = basin.addTransfer(1, 6, 25.0, -1.0);
+    ASSERT_GE(transfer, 0);
+
+    std::string message;
+    ASSERT_TRUE(basin.solver.step(10.0, message)) << message;
+
+    const int outfall = basin.solver.transfers().outfallSource(transfer);
+    EXPECT_NEAR(basin.solver.sources().placedElevation()[static_cast<size_t>(outfall)], -5.0, 0.1)
+        << "delivered " << basin.solver.transfers().deliveredTemperature(transfer) << " degC";
+}
+
 TEST(Transfers, VolumeMovesBetweenColumnsAndNoneIsLost)
 {
     Basin basin;

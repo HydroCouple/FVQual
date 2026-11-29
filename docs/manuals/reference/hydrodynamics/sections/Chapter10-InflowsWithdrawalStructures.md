@@ -285,9 +285,14 @@ Recomputing the weights against newer geometry would leave a residual. Water pum
 hypolimnion arrives at 6 °C whatever the receiving column is doing; `deliveredTemperature(index)`
 reports it.
 
-The outfall's density-matched placement is computed at stage 4, before `carry` runs in that step, so
-it uses the temperature carried in the **previous** step; on the first step it uses the outfall
-source's default of 10 °C.
+The outfall's density-matched placement needs the temperature it carries, which `carry` would set
+only at transport. So each placement point (stage 4 and the restatement after the subcycle) places the
+sources, calls `carry` for temperature alone through the intake weights just computed, and places
+them again if an outfall's temperature changed. The intake weights do not depend on the outfall, so
+the second placement leaves them unchanged, and the transport-time `carry` for temperature finds the
+same value. In the `Transfers` basin (22 to 8 °C over 20 m) a −1 m intake delivers about 18.7 °C,
+which now settles in the layer centered at −5 m on the first step; with the 10 °C default it reached
+the bed.
 
 ## 10.8 Coupled and recorded inflows
 
@@ -316,7 +321,6 @@ whose identifier was already accepted is a replay and is not applied again.
 - Inflows carry no momentum.
 - Outflow structures never reverse; an orifice passes nothing while the water is below its centre.
 - Outlet groups do not redistribute a shortfall, and decide the split once per internal step.
-- A density-matched transfer outfall is placed with the previous step's carried temperature.
 
 ## 10.10 Verification
 
@@ -337,7 +341,7 @@ whose identifier was already accepted is a replay and is not applied again.
 | `Structures.DrawdownFollowsTheClosedFormWeirLaw` | The closed-form weir drawdown within 10% after two basin transits, with the rating holding at every instant |
 | `Structures.TheBasinTakesTimeToLevelBeforeTheLevelPoolLawApplies` | Before a gravity wave crosses the basin the release is below the level-pool law |
 | `OutletGroups.*` (10 tests) | Schedules as capacities, the mixing law (10-7), the achieved temperature across the achievable range, unreachable targets, shortfalls, and mass consistency through a step |
-| `Transfers.*` (7 tests) | Volume and constituent conservation, intake elevation, delivered water equal to the intake draw, a destratifying pump |
+| `Transfers.*` (8 tests) | Volume and constituent conservation, intake elevation, delivered water equal to the intake draw, a destratifying pump, and an outfall placed by the temperature it carries from the first step |
 | `ReservoirOperations.CollocatedInletWithdrawalAndIrregularKnotsConserveIndependentLoads`, `ReservoirOperations.StructuresGroupsBoundariesAndInternalTransfersHaveSeparateBudgets` | Separate budgets by origin through the operations configuration |
 | `CompletionCoupling.ConservesHeatAndSpeciesAndNeverReplaysADonorDebit`, `CompletionCoupling.InvalidFramesLeaveStateAndLedgerUntouched` | Coupled inflows conserve heat and species; invalid frames change nothing |
 

@@ -102,8 +102,9 @@ results of the earlier ones.
 4. **Operations** (@ref fvq_hydro_ref_ch10_structures "Chapter 10"): internal transfers write their
    rates into their paired sources; outlet groups split their demand into port schedules (only when
    the model carries temperature); structures are rated at the external-mode surface; every source
-   is placed over the cells of its column against the current density field; the column totals go
-   to the external mode as volumetric sources.
+   is placed over the cells of its column against the current density field, and placed again if a
+   transfer outfall's or boundary inflow's temperature, set from this placement, changed it
+   (Chapters 10 and 11); the column totals go to the external mode as volumetric sources.
 5. **Gross withdrawal limit.** If \f$\Delta t\f$ exceeds the cell-depletion limit of the placed
    withdrawals (Chapter 10), the step is handed to `advance(dt)`.
 6. **Rollback point.** If the model has structures or open boundaries, whose actual discharge is
@@ -126,7 +127,8 @@ results of the earlier ones.
     refreshed; the volume each structure releases is accumulated.
 13. **Restated sources.** Each structure's source is set to its mean release over the step
     (accumulated volume divided by \f$\Delta t\f$); each open boundary's source is set to the volume
-    its edges passed. If either exists, the sources are placed again against the current density.
+    its edges passed. If either exists, the sources are placed again against the current density,
+    with the same temperature update as stage 4.
 14. **Retry.** If the actual gross withdrawal now exceeds the depletion limit for \f$\Delta t\f$ and
     a rollback point exists, the solver is restored and the interval is re-run by `advance(dt)` with
     the maximum internal step temporarily capped at the limit.

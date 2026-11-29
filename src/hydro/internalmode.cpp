@@ -1860,6 +1860,79 @@ void InternalModeSolver::refreshBoundarySources(double dt)
     }
 }
 
+bool InternalModeSolver::setInflowTemperatures()
+{
+    if (m_temperatureIndex < 0)
+        return false;
+
+    const Mesh::LayeredMesh      &mesh        = *m_mesh;
+    const std::span<const double> temperature = m_state->speciesBlock(m_temperatureIndex);
+
+    bool        changed = false;
+    std::string ignored;
+
+    if (m_transfers.count() > 0)
+    {
+        std::vector<double> before(static_cast<size_t>(m_transfers.count()));
+
+        for (int t = 0; t < m_transfers.count(); ++t)
+            before[static_cast<size_t>(t)] =
+                m_sources.source(m_transfers.outfallSource(t)).temperature;
+
+        // The same call transportScalars makes later, on the same weights and
+        // the same, not yet transported, temperature: that one changes nothing.
+        m_transfers.carry(mesh, m_temperatureIndex, m_temperatureIndex, temperature, m_sources);
+
+        for (int t = 0; t < m_transfers.count(); ++t)
+            changed = changed || m_sources.source(m_transfers.outfallSource(t)).temperature !=
+                                     before[static_cast<size_t>(t)];
+    }
+
+    const size_t species = static_cast<size_t>(m_species->count());
+
+    for (const BoundaryLink &link : m_boundaryLinks)
+    {
+        if (m_sources.source(link.source).discharge <= 0.0)
+            continue; // A withdrawal is placed without reference to its temperature.
+
+        double value = m_boundaryValue[static_cast<size_t>(link.boundary) * species +
+                                       static_cast<size_t>(m_temperatureIndex)];
+
+        // Ambient: the water arrives as whatever the column holds. Its
+        // composition is the placement-weighted mean (applyBoundaryComposition),
+        // which needs the placement, so the placement uses the column's mean.
+        // Left at its previous value, an ambient inflow was placed at the 10 degC
+        // default on the first step and stayed at that level for good.
+        if (std::isnan(value))
+        {
+            double volume = 0.0;
+            double heat   = 0.0;
+
+            for (int k = 0; k < mesh.layerCount(); ++k)
+            {
+                const size_t cell = static_cast<size_t>(mesh.cell(link.column, k));
+
+                volume += mesh.cellVolume()[cell];
+                heat   += mesh.cellVolume()[cell] * temperature[cell];
+            }
+
+            if (volume <= 0.0)
+                continue;
+
+            value = heat / volume;
+        }
+
+        if (m_sources.source(link.source).temperature != value)
+        {
+            (void)m_sources.setInflowValue(link.source, m_temperatureIndex, m_temperatureIndex,
+                                           value, ignored);
+            changed = true;
+        }
+    }
+
+    return changed;
+}
+
 void InternalModeSolver::applyBoundaryComposition(int species)
 {
     if (m_boundaryLinks.empty())
@@ -2063,6 +2136,12 @@ bool InternalModeSolver::step(double dt, std::string &message)
     m_sources.distribute(mesh, m_state->density, m_options.gravity,
                          m_options.referenceDensity, m_cellSource, m_columnSource);
 
+    // An outfall's or boundary inflow's temperature depends on the intake
+    // weights just computed, so a density-matched placement is redone with it.
+    if (setInflowTemperatures())
+        m_sources.distribute(mesh, m_state->density, m_options.gravity,
+                             m_options.referenceDensity, m_cellSource, m_columnSource);
+
     if (!m_external.setColumnSource(m_columnSource, message))
         return false;
     }
@@ -2226,6 +2305,10 @@ bool InternalModeSolver::step(double dt, std::string &message)
     {
         m_sources.distribute(mesh, m_state->density, m_options.gravity,
                              m_options.referenceDensity, m_cellSource, m_columnSource);
+
+        if (setInflowTemperatures())
+            m_sources.distribute(mesh, m_state->density, m_options.gravity,
+                                 m_options.referenceDensity, m_cellSource, m_columnSource);
     }
 
     const double actualWithdrawalLimit = m_sources.withdrawalTimeStep(mesh, m_state->density,

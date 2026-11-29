@@ -703,6 +703,22 @@ private:
     void   applyBoundaryComposition(int species);
 
     /*!
+     * \brief Gives each transfer outfall and inflowing open boundary the
+     *        temperature it will carry this step, before it is placed.
+     *
+     * Density-matched placement reads an inflow's temperature, but these were
+     * set only in transportScalars, after placement: a placement used the
+     * previous step's value, or the 10 degC default on the first step. An
+     * outfall gets what its intake draws (TransferSet::carry, through weights
+     * that do not depend on the outfall); a boundary gets its prescribed
+     * temperature, or for an ambient boundary the receiving column's
+     * volume-mean temperature, used for placement only.
+     *
+     * \return Whether any temperature changed, so placement must be redone.
+     */
+    bool   setInflowTemperatures();
+
+    /*!
      * \brief One open-boundary edge group: a barotropic boundary meeting a
      *        column, and the Forcing::Source that carries its water.
      */

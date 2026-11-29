@@ -113,12 +113,18 @@ constituents rather than a source of distilled water. The column mean would be t
 inflow placed by density into the hypolimnion and given the whole column's average would import
 epilimnion water to the bed.
 
-Two consequences of the order of operations: the three-dimensional layer fluxes through boundary edges
-are zero, so the momentum a boundary brings reaches the internal velocity only through the mode
-adjustment; and the density-matched placement of arriving water uses the source temperature set in the
-**previous** step's transport (10 °C, the source default, on the first step), because placement
-(stage 13) precedes transport (stage 20). The vertical flux (5-16) includes the boundary sources, so the
-mode-consistency residual stays at round-off with a boundary open.
+**Placement temperature.** Placement (stage 13) precedes transport (stage 20), where the composition
+is set, so the placement gives arriving water its temperature first: the prescribed `temperature_c`
+when one is set, and otherwise the receiving column's volume-mean temperature
+\f$\bar T_i = \sum_k V_{i,k} T_{i,k} / \sum_k V_{i,k}\f$. The column mean is used for placement only;
+the composition stays the placement-weighted ambient value above, so an ambient boundary remains
+transparent. Before, placement used the temperature the previous step's transport had set, the 10 °C
+source default on the first step, and an ambient inflow stayed at the level of 10 °C water for good: at
+the bed of a reservoir warmer than that throughout.
+
+The three-dimensional layer fluxes through boundary edges are zero, so the momentum a boundary brings
+reaches the internal velocity only through the mode adjustment. The vertical flux (5-16) includes the
+boundary sources, so the mode-consistency residual stays at round-off with a boundary open.
 
 Horizontal diffusion has no flux through open boundaries (Chapter 8). The scalar and reactive
 derivative traces refuse open boundaries.
@@ -267,7 +273,6 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
 - A boundary's three-dimensional inflow is placed by a rule (density-matched or uniform), not resolved
   from a vertical profile at the boundary; outflow through a boundary is always uniform.
 - The momentum a boundary brings enters the external mode only.
-- The density-matched placement of boundary inflow uses the previous step's temperature.
 - No radiation condition for the three-dimensional fields; the transmissive type is zero-gradient.
 - The wind stress has a constant drag coefficient; there is no wind-speed-dependent \f$C_D\f$, no
   sheltering coefficient in the core (the DeGray driver applies its own), and no atmospheric pressure
@@ -290,6 +295,7 @@ held. The water budget closes to \f$6\times10^{-11}\f$ m³ (`budget_water_residu
 | `BoundaryTransport.AnAmbientBoundaryLeavesAUniformFieldAlone` | The ambient default changes the volume, not the composition |
 | `BoundaryTransport.APrescribedInflowDeliversTheMassItsFluxImplies`, `BoundaryTransport.WithNoOutletTheBudgetClosesExactly` | Prescribed composition and closed budgets |
 | `BoundaryTransport.ADenseInflowPlungesAndAUniformOneDoesNot` | A cold inflow placed by density sits more than 1 m deeper than a uniform one |
+| `BoundaryTransport.APrescribedWarmInflowIsPlacedByItsOwnTemperatureFromTheFirstStep`, `BoundaryTransport.AnAmbientInflowIsPlacedAtItsColumnsMeanTemperature` | In a 20 to 10 °C column a 19 °C inflow settles at −3 m on the first step and an ambient one at the 15 °C mean's level, −9 m, where both used to reach the bed |
 | `BoundaryTransport.MisuseIsRefused` | Binding and value refusals |
 | `MeshQualification.OpenBoundaryClosesWaterAndSpeciesBudgetsAcrossCellTypes` | Budgets close through a boundary on triangle, quad and mixed meshes |
 | `WindStress.*` (5 tests) | (11-4): magnitude by hand, quadratic in speed, rotation by direction, still air, one wind driving heat and momentum |
