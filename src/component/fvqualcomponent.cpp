@@ -1216,7 +1216,10 @@ void FVQualComponent::publishTemperature()
             const int species=m_registry.indexOf(o->id().substr(10));
             const auto &units=m_registry.definition(species).units;
             const double scale=units=="kg/m3" ? 1.0 : (units=="mg/L" || units=="g/m3") ? .001 : .000001;
-            v=m_state.totalMass(species,m_layered)*scale;
+            // The solver's inventory, which the budget terms also use. For a
+            // benthic store that is value x bed area; value x cell volume summed
+            // every layer of the column, all of which hold the initial value.
+            v=m_solver.totalSpeciesMass(species)*scale;
         }
         (*o)[0]=v;
     }

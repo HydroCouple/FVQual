@@ -898,7 +898,9 @@ Remarks:
 - `kinetics_file` and an inline `reaction_deck` section exclude each other.
 - Each deck species is published as a layered field in its declared units. Species in `kg/m3`,
   `mg/L`, `g/m3`, `ug/L` or `mg/m3` also get `inventory_<id>` and `accepted_<id>` in kg; a species
-  in any other unit is published as declared, with its dimensions marked undeclared. (The
+  in any other unit is published as declared, with its dimensions marked undeclared. Every
+  `inventory_<id>` is the solver's inventory, the one the budget terms of Chapter 4 use, so for a
+  `BENTHIC` species it is the store's value times its bed area, not a water-column sum. (The
   component also publishes an age species in `days`, but no composition input declares one.)
 - The argument writes itself back to a composition as `{"@uri": ...}`.
 
