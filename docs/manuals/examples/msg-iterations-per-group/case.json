@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "msg-iterations-per-group", "caption": "fvqual run refuses fixed-point sweeps of a cyclic group"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"}
+  }],
+  "workflow": {"strategy": "time_stepped", "iterations_per_group": 2},
+  "writers": [{"type": "csv", "path": "output/results.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

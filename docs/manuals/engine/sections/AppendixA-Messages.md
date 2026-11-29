@@ -141,6 +141,7 @@ Without a composition path the command prints `usage: fvqual run <composition.js
 | --- | --- | --- |
 | `composition failed: <message>` | `runCompositionCommand` | The SDK could not read, parse or apply the document, or a component failed to initialize. The message is one of A.3 to A.11. |
 | `fvqual run drives time-stepped compositions; pull-driven ones need a pulling host` | `runCompositionCommand` | `workflow.strategy` is `pull_driven`. Use `time_stepped` (or leave the workflow out). |
+| `fvqual run couples components by time lag only: FVQual's update advances its clock, so workflow.iterations_per_group must be 1` | `runCompositionCommand` | `workflow.iterations_per_group` is not 1. A sweep re-runs each member's update, and FVQual's update advances its clock, so FVQual cannot iterate a cyclic group to a fixed point. Remove the key or set it to 1. The `msg-iterations-per-group` case runs it. |
 | `writer type "<type>" is not available in fvqual run; csv is` | `runCompositionCommand` | A `writers[]` entry has a type other than `csv`. Remove it or change it to `csv`. |
 | `IO thread failed to start (code <n>)` | `runCompositionCommand` | A CSV writer could not initialize (for example, its file could not be opened). Check the writer paths. |
 | `workflow wiring failed: <message>` | `runCompositionCommand` | The SDK workflow refused a component. Internal; report it with the composition. |

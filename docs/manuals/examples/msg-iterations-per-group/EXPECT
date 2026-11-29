@@ -1,0 +1,2 @@
+exit 1
+message workflow.iterations_per_group must be 1

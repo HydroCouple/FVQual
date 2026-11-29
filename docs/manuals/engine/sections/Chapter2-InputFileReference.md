@@ -104,7 +104,9 @@ Parameters:
 | `connections[]` | array | | [] | | no | Output-to-input links. Under `fvqual run` every block is an FVQual component, so a link can only join two FVQual components; the inputs FVQual offers are `air_temperature` and `integrated_inflows` (2.2, 2.7). Coupling to another model needs a host that loads that model. |
 | `workflow.strategy` | string | | "none" | "none", "time_stepped" | no | `fvqual run` drives "none" and "time_stepped" the same way, with the SDK's `TimeSteppedWorkflow`. "pull_driven" is refused. |
 | `workflow.max_steps` | integer | steps | 0 | ≥ 0 | no | Cap on workflow steps; 0 means 1,000,000. A run that reaches the cap fails. |
-| `workflow.id`, `workflow.iterations_per_group`, `workflow.trigger` | | | | | no | Parsed by the SDK; not read by `fvqual run`. |
+| `workflow.id` | string | | "workflow" | any | no | The id of the workflow that `fvqual run` builds. No message or output names it. |
+| `workflow.iterations_per_group` | integer | sweeps | 1 | 1 | no | `fvqual run` couples components by time lag only, because FVQual's update advances its clock; any other value is refused (the `msg-iterations-per-group` case runs it). |
+| `workflow.trigger` | | | | | no | Parsed by the SDK; not read by `fvqual run`. |
 | `writers[].type` | string | | | "csv" | yes, per writer | Only CSV writers are available in `fvqual run`. |
 | `writers[].path` | string | | | non-empty | yes, per writer | Destination file. Relative paths resolve against the composition's directory; missing parent directories are created. Chapter 3 (@ref fvq_engine_ch3_files) describes the file. |
 | `run.manifest` | string | | "run.json" | path | no | Where the run manifest is written when the run completes, relative to the composition's directory. |
@@ -133,6 +135,7 @@ Messages:
 argument or initialization error (Appendix A.2 and A.3); `invalid composition: <problem>`;
 `workflow error: <message>`; `writer type "<type>" is not available in fvqual run; csv is`;
 `fvqual run drives time-stepped compositions; pull-driven ones need a pulling host`;
+`fvqual run couples components by time lag only: FVQual's update advances its clock, so workflow.iterations_per_group must be 1`;
 `composition did not finish within its maximum steps`; `run manifest failed: <message>`.
 
 ### 2.1.2 JSON and YAML {#fvq_engine_ch2_json_yaml}

@@ -89,6 +89,15 @@ int runCompositionCommand(int argc, char **argv)
                      "pull-driven ones need a pulling host\n";
         return EXIT_FAILURE;
     }
+    // A sweep re-runs update(), and FVQual's update() advances its clock, so a
+    // cyclic group could only be iterated by advancing it again.
+    if (spec.workflow.iterationsPerGroup != 1)
+    {
+        std::cerr << "fvqual run couples components by time lag only: FVQual's "
+                     "update advances its clock, so workflow.iterations_per_group "
+                     "must be 1\n";
+        return EXIT_FAILURE;
+    }
 
     // ── Writers behind the IO thread ─────────────────────────────────────
     IO::IOThread ioThread(/*capacity=*/32);
@@ -122,7 +131,7 @@ int runCompositionCommand(int argc, char **argv)
     }
 
     // ── Workflow ─────────────────────────────────────────────────────────
-    TimeSteppedWorkflow workflow("fvqual-run");
+    TimeSteppedWorkflow workflow(spec.workflow.id);
     std::vector<IModelComponent *> components;
     for (const IO::ComponentSpec &block : spec.components)
     {

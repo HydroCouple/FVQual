@@ -113,6 +113,7 @@ Messages (each on standard error, exit status 1):
 initialization errors; component errors appear indented beneath it, for example
 `  - Argument initialization failed: <message>`);
 `fvqual run drives time-stepped compositions; pull-driven ones need a pulling host`;
+`fvqual run couples components by time lag only: FVQual's update advances its clock, so workflow.iterations_per_group must be 1`;
 `writer type "<type>" is not available in fvqual run; csv is`;
 `IO thread failed to start (code <n>)`; `workflow wiring failed: <message>`;
 `invalid composition: <problem>` (one line per validation problem);
