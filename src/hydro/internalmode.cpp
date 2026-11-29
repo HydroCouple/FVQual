@@ -724,8 +724,6 @@ void InternalModeSolver::advanceMomentum(double dt)
     const int     layers  = mesh.layerCount();
 
     const std::vector<double>  &area            = horizontal.faceArea();
-    const std::vector<double>  &edgeLength      = horizontal.edgeLength();
-    const std::vector<double>  &edgeDistance    = horizontal.edgeCentroidDistance();
     const std::vector<int64_t> &edgeLeft        = horizontal.edgeLeftFace();
     const std::vector<int64_t> &edgeRight       = horizontal.edgeRightFace();
     const std::vector<int64_t> &faceEdgeOffsets = horizontal.faceEdgeOffsets();
@@ -736,8 +734,7 @@ void InternalModeSolver::advanceMomentum(double dt)
     // Safe to thread: this loop reads state.u/v and writes only m_workU/m_workV,
     // so no iteration can observe another's output.
 
-    // ── Explicit terms: advection, baroclinic pressure, horizontal
-    //    diffusion, Coriolis ─────────────────────────────────────────────
+    // ── Explicit terms: advection, baroclinic pressure, Coriolis ─────────
     FVQual_PARALLEL_FOR
     for (int64_t c = 0; c < columns; ++c)
     {
@@ -754,8 +751,6 @@ void InternalModeSolver::advanceMomentum(double dt)
 
             double advectionU = 0.0;
             double advectionV = 0.0;
-            double diffusionU = 0.0;
-            double diffusionV = 0.0;
 
             for (int64_t index = begin; index < end; ++index)
             {
@@ -784,19 +779,6 @@ void InternalModeSolver::advanceMomentum(double dt)
 
                 advectionU -= flux * (upwindU - state.u[cell]);
                 advectionV -= flux * (upwindV - state.v[cell]);
-
-                if (m_options.horizontalViscosity > 0.0 && edgeDistance[ei] > 0.0)
-                {
-                    const double faceThickness =
-                        0.5 * (mesh.thickness()[cell] + mesh.thickness()[neighbour]);
-
-                    const double weight = m_options.horizontalViscosity *
-                                          edgeLength[ei] * faceThickness /
-                                          edgeDistance[ei];
-
-                    diffusionU += weight * (state.u[neighbour] - state.u[cell]);
-                    diffusionV += weight * (state.v[neighbour] - state.v[cell]);
-                }
             }
 
             // Vertical advection, upwinded across the interfaces.
@@ -831,10 +813,8 @@ void InternalModeSolver::advanceMomentum(double dt)
 
             const double inverseVolume = 1.0 / volume;
 
-            const double rateU = (advectionU + diffusionU) * inverseVolume +
-                                 m_accelerationX[cell];
-            const double rateV = (advectionV + diffusionV) * inverseVolume +
-                                 m_accelerationY[cell];
+            const double rateU = advectionU * inverseVolume + m_accelerationX[cell];
+            const double rateV = advectionV * inverseVolume + m_accelerationY[cell];
 
             if (m_options.coriolis != 0.0)
             {
@@ -860,6 +840,19 @@ void InternalModeSolver::advanceMomentum(double dt)
                 m_workV[cell] = state.v[cell] + dt * rateV;
             }
         }
+    }
+
+    // ── Horizontal viscosity: the scalar operator, on the predicted velocity
+    //    and the start-of-step geometry the predictor used. Inside the
+    //    predictor it was forward Euler with no limit, so a checkerboard grew
+    //    by |1 - 2 lambda| a step once lambda passed 1, and it used the
+    //    centroid distance without the non-orthogonal correction, which is
+    //    inconsistent on a skewed mesh. Substepping inside the operator
+    //    protects direct step() callers too.
+    if (m_options.horizontalViscosity > 0.0)
+    {
+        applyHorizontalDiffusion(dt, m_options.horizontalViscosity, false, m_workU);
+        applyHorizontalDiffusion(dt, m_options.horizontalViscosity, false, m_workV);
     }
 
     // ── Implicit vertical viscosity, one tridiagonal solve per column ─────
@@ -1400,7 +1393,7 @@ void InternalModeSolver::transportScalars(double dt,Transport::ReactiveStep *rea
         }
 
         if (m_options.horizontalDiffusivity > 0.0)
-            applyHorizontalDiffusion(dt, values);
+            applyHorizontalDiffusion(dt, m_options.horizontalDiffusivity, true, values);
         if (audit) {
             for (size_t i = 0; i < values.size(); ++i)
                 m_heatAudit.horizontalDiffusion[i] += capacity * mesh.cellVolume()[i] *

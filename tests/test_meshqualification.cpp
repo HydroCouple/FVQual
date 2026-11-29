@@ -78,7 +78,8 @@ struct Model {
     FVQual::State::StateStore state;
     FVQual::Hydro::InternalModeSolver solver;
     int tracer=-1;
-    void build(const MeshDefinition &definition, double diffusivity=0, double maxStep=.002,int layers=2) {
+    void build(const MeshDefinition &definition, double diffusivity=0, double maxStep=.002,int layers=2,
+               double viscosity=0) {
         std::string message;
         ASSERT_TRUE(horizontal.build(definition,message)) << message;
         FVQual::Mesh::SigmaSpec sigma; sigma.layerCount=layers; sigma.minLayerThickness=0;
@@ -89,6 +90,7 @@ struct Model {
         state.allocate(layered,registry);
         FVQual::Hydro::InternalModeOptions options;
         options.manningN=0; options.horizontalDiffusivity=diffusivity; options.maxTimeStep=maxStep;
+        options.horizontalViscosity=viscosity;
         options.neutralViscosity=0; options.backgroundViscosity=0; options.backgroundDiffusivity=0;
         ASSERT_TRUE(solver.initialize(layered,state,registry,options,message)) << message;
     }
@@ -483,4 +485,134 @@ TEST(MeshQualification, ProductionHorizontalDiffusionConvergesOnTriQuadFamilies)
         EXPECT_LT(previous,2e-4);
     }
     std::ofstream(std::string(FVQual_TEST_OUTPUT_DIR)+"/mesh_diffusion_convergence.json") << records.dump(2);
+}
+
+// Kinetic energy per unit density of the three-dimensional velocity.
+double kineticEnergy(const FVQual::State::StateStore &state, const FVQual::Mesh::LayeredMesh &mesh) {
+    double result=0;
+    for (size_t i=0;i<state.u.size();++i) result+=mesh.cellVolume()[i]*(state.u[i]*state.u[i]+state.v[i]*state.v[i]);
+    return result;
+}
+
+TEST(MeshQualification, HorizontalViscosityIsBoundedAtLargeSteps) {
+    // nu_h = 1e-2 m2/s on 0.1 m quads with 2.5 s steps is lambda = 10. Inside
+    // the forward-Euler predictor a checkerboard grew by |1 - 2 lambda| = 19 a
+    // step until the advective limit stepped in. Opposite signs in the two
+    // layers keep the depth mean, and so the external mode, at zero.
+    {
+        Model model; ASSERT_NO_FATAL_FAILURE(model.build(corpus(10,"quads"),0,2.5,2,1e-2));
+        const auto &h=model.horizontal;
+        for (int64_t c=0;c<h.faceCount();++c) {
+            const int i=int(h.faceCentroidX()[c]*10), j=int(h.faceCentroidY()[c]*10);
+            const double u=(i+j)%2==0?1e-4:-1e-4;
+            model.state.u[model.layered.cell(c,0)]=u; model.state.u[model.layered.cell(c,1)]=-u;
+        }
+        double energy=kineticEnergy(model.state,model.layered);
+        std::string message;
+        for (int step=0;step<4;++step) {
+            ASSERT_TRUE(model.solver.step(2.5,message)) << message;
+            const double now=kineticEnergy(model.state,model.layered);
+            EXPECT_LE(now,energy*(1+1e-12)) << "step " << step;
+            energy=now;
+        }
+        for (size_t i=0;i<model.state.u.size();++i) {
+            EXPECT_LE(std::abs(model.state.u[i]),1e-4*(1+1e-12));
+            EXPECT_LE(std::abs(model.state.v[i]),1e-4*(1+1e-12));
+        }
+    }
+    // The unlimited correction is not guaranteed dissipative on every mesh;
+    // check the energy where the correction is largest. Their thinnest cells
+    // already take hundreds of substeps a step at this smaller nu_h.
+    for (const std::string family:{"skewed","graded"}) {
+        SCOPED_TRACE(family);
+        Model model; ASSERT_NO_FATAL_FAILURE(model.build(corpus(10,family),0,2.5,2,1e-3));
+        for (int64_t c=0;c<model.horizontal.faceCount();++c) {
+            const double u=c%2==0?1e-4:-1e-4;
+            model.state.u[model.layered.cell(c,0)]=u; model.state.u[model.layered.cell(c,1)]=-u;
+        }
+        double energy=kineticEnergy(model.state,model.layered);
+        std::string message;
+        for (int step=0;step<2;++step) {
+            ASSERT_TRUE(model.solver.step(2.5,message)) << message;
+            const double now=kineticEnergy(model.state,model.layered);
+            EXPECT_LE(now,energy*(1+1e-12)) << "step " << step;
+            energy=now;
+        }
+    }
+}
+
+TEST(MeshQualification, HorizontalViscosityConvergesOnTriQuadFamilies) {
+    // The momentum twin of ProductionHorizontalDiffusionConvergesOnTriQuadFamilies.
+    // The two-point form on the centroid distance, with no non-orthogonal
+    // correction, is inconsistent off orthogonal meshes and stops converging.
+    // A tiny amplitude makes the quadratic advection negligible, and opposite
+    // signs in the two layers keep the external mode out.
+    nlohmann::json records=nlohmann::json::array();
+    constexpr double nu=.02, duration=.1, amplitude=1e-6;
+    for (const std::string family:{"quads","triangles","mixed"}) {
+        double previous=0;
+        for (int n:{8,16,32}) {
+            SCOPED_TRACE(family+"/"+std::to_string(n));
+            Model model; ASSERT_NO_FATAL_FAILURE(model.build(corpus(n,family),0,.02/(n*n*nu),2,nu));
+            auto exact=[&](int64_t c,double time){ return amplitude*std::cos(pi*model.horizontal.faceCentroidX()[c])*
+                std::cos(pi*model.horizontal.faceCentroidY()[c])*std::exp(-2*pi*pi*nu*time); };
+            for (int64_t c=0;c<model.layered.columnCount();++c) {
+                model.state.u[model.layered.cell(c,0)]=exact(c,0); model.state.u[model.layered.cell(c,1)]=-exact(c,0);
+            }
+            std::string message; ASSERT_TRUE(model.solver.advance(duration,message)) << message;
+            double error=0;
+            for (int64_t c=0;c<model.layered.columnCount();++c) {
+                const double delta=model.state.u[model.layered.cell(c,0)]-exact(c,duration);
+                error+=model.horizontal.faceArea()[c]*delta*delta;
+            }
+            error=std::sqrt(error/model.horizontal.totalArea())/amplitude;
+            if (previous>0) EXPECT_LT(error,.8*previous);
+            records.push_back({{"family",family},{"resolution",n},{"relative_l2_error",error},
+                {"refinement_ratio",previous>0?error/previous:0}});
+            previous=error;
+        }
+        EXPECT_LT(previous,8e-4);
+    }
+    std::ofstream(std::string(FVQual_TEST_OUTPUT_DIR)+"/mesh_viscosity_convergence.json") << records.dump(2);
+}
+
+TEST(MeshQualification, ALinearShearFeelsNoHorizontalViscosityInTheInterior) {
+    // For u = g.x the viscous flux through an edge is nu L h g.n, which sums to
+    // zero around a cell. The two-point form on the centroid distance gives
+    // nu L h g.d/|d| instead, and a skewed mesh does not close it. Cells two
+    // rings in see only exact least-squares gradients. nu_h is small enough
+    // for one substep: over more, the walls' error (the linear field has a
+    // normal gradient the free-slip walls do not carry) moves a ring further
+    // in each substep. Other terms move u by about 1e-14 here, so the viscous
+    // change is measured against a run without viscosity.
+    Model viscous, inviscid;
+    ASSERT_NO_FATAL_FAILURE(viscous.build(corpus(16,"skewed"),0,1,2,1e-6));
+    ASSERT_NO_FATAL_FAILURE(inviscid.build(corpus(16,"skewed"),0,1,2,0));
+    const auto &h=viscous.horizontal;
+    for (auto *model:{&viscous,&inviscid}) for (int64_t c=0;c<h.faceCount();++c) {
+        model->state.u[model->layered.cell(c,0)]=1e-6*h.faceCentroidY()[c];
+        model->state.u[model->layered.cell(c,1)]=-1e-6*h.faceCentroidY()[c];
+    }
+    std::vector<int> ring(size_t(h.faceCount()),2);
+    for (int64_t e=0;e<h.edgeCount();++e) if (h.isBoundaryEdge(e)) ring[size_t(h.edgeLeftFace()[e])]=0;
+    for (int64_t e=0;e<h.edgeCount();++e) {
+        if (h.isBoundaryEdge(e)) continue;
+        const auto a=h.edgeLeftFace()[e], b=h.edgeRightFace()[e];
+        if (ring[size_t(a)]==0 && ring[size_t(b)]>1) ring[size_t(b)]=1;
+        if (ring[size_t(b)]==0 && ring[size_t(a)]>1) ring[size_t(a)]=1;
+    }
+    std::string message;
+    ASSERT_TRUE(viscous.solver.step(1,message)) << message;
+    ASSERT_TRUE(inviscid.solver.step(1,message)) << message;
+    int interior=0;
+    for (int64_t c=0;c<h.faceCount();++c) {
+        if (ring[size_t(c)]<2) continue;
+        ++interior;
+        for (int k=0;k<2;++k) {
+            const size_t cell=size_t(viscous.layered.cell(c,k));
+            EXPECT_LT(std::abs(viscous.state.u[cell]-inviscid.state.u[cell]),1e-16)
+                << "face " << c << " layer " << k;
+        }
+    }
+    EXPECT_GT(interior,100);
 }

@@ -5,7 +5,8 @@
 #include <algorithm>
 
 namespace FVQual::Hydro {
-void InternalModeSolver::applyHorizontalDiffusion(double dt, std::span<double> values)
+void InternalModeSolver::applyHorizontalDiffusion(double dt, double coefficient, bool limited,
+                                                  std::span<double> values)
 {
     const auto &mesh = *m_mesh;
     const auto &h = mesh.horizontal();
@@ -16,7 +17,7 @@ void InternalModeSolver::applyHorizontalDiffusion(double dt, std::span<double> v
         return h.edgeLeftFace()[e] == c ? h.edgeRightFace()[e] : h.edgeLeftFace()[e];
     };
     auto conductance = [&](int64_t e, size_t a, size_t b) {
-        return m_options.horizontalDiffusivity * h.edgeLength()[e] *
+        return coefficient * h.edgeLength()[e] *
             .5 * (mesh.thickness()[a] + mesh.thickness()[b]) / h.edgeNormalDistance()[e];
     };
     // The low-order update is a convex average at this limit. Subcycling
@@ -87,8 +88,9 @@ void InternalModeSolver::applyHorizontalDiffusion(double dt, std::span<double> v
             const double volume=mesh.cellVolume()[a];
             const double low=old+step*inflow/volume;
             m_diffusionLow[a]=low;
-            m_diffusionPlus[a]=positive>0?std::clamp((hi-low)*volume/positive,0.0,1.0):1;
-            m_diffusionMinus[a]=negative>0?std::clamp((low-lo)*volume/negative,0.0,1.0):1;
+            // Unlimited, the whole correction passes: both fractions are 1.
+            m_diffusionPlus[a]=limited&&positive>0?std::clamp((hi-low)*volume/positive,0.0,1.0):1;
+            m_diffusionMinus[a]=limited&&negative>0?std::clamp((low-lo)*volume/negative,0.0,1.0):1;
         }
         FVQual_PARALLEL_FOR
         for (int64_t c=0;c<columns;++c) for (int k=0;k<layers;++k) {

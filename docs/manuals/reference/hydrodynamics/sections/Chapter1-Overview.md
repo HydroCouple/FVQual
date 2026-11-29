@@ -131,8 +131,9 @@ results of the earlier ones.
     a rollback point exists, the solver is restored and the interval is re-run by `advance(dt)` with
     the maximum internal step temporarily capped at the limit.
 15. **Internal momentum** on the old geometry: explicit horizontal and vertical advection (with the
-    previous step's layer fluxes), horizontal viscosity, baroclinic acceleration and Coriolis, then an
-    implicit vertical viscosity solve per column with surface wind stress and bed drag.
+    previous step's layer fluxes), baroclinic acceleration and Coriolis, then substepped horizontal
+    viscosity, then an implicit vertical viscosity solve per column with surface wind stress and bed
+    drag.
 16. **New layer geometry** from the new external free surface (Chapter 9).
 17. **Mode adjustment**: the depth mean of the three-dimensional velocity is replaced by the external
     velocity; \f$\eta\f$, \f$\bar u\f$ and \f$\bar v\f$ are copied into the state store.

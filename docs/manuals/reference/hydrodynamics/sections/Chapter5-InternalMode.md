@@ -109,12 +109,13 @@ interior edge \f$e\f$ (m³/s) and \f$j\f$ the neighbor:
 |---|---|---|---|
 | \f[\mathcal{A}^h_{i,k} = \sum_{e \in i,\ F^{\mathrm{out}}_{e,k} < 0} \left( -F^{\mathrm{out}}_{e,k} \right) (u_{j,k} - u_{i,k})\f] | Horizontal advection, upwind, advective form | (5-7) | |
 | \f[\mathcal{A}^v_{i,k} = \left[ -\omega_{i,k} A_i \right]^{+} (u_{i,k-1} - u_{i,k}) + \left[ \omega_{i,k+1} A_i \right]^{+} (u_{i,k+1} - u_{i,k})\f] | Vertical advection (\f$[x]^+ = \max(x, 0)\f$; terms dropped at the surface and bed) | (5-8) | |
-| \f[u^{*}_{i,k} = u^n_{i,k} + \Delta t \left[ R_u + \tfrac{f}{2} \left( v^n_{i,k} + v^{*}_{i,k} \right) \right], \quad v^{*}_{i,k} = v^n_{i,k} + \Delta t \left[ R_v - \tfrac{f}{2} \left( u^n_{i,k} + u^{*}_{i,k} \right) \right], \quad R_u = \frac{\mathcal{A}^h + \mathcal{A}^v + \mathcal{D}^h}{V_{i,k}} + a_{bc,x}\f] | Predictor | (5-9) | |
+| \f[u^{*}_{i,k} = u^n_{i,k} + \Delta t \left[ R_u + \tfrac{f}{2} \left( v^n_{i,k} + v^{*}_{i,k} \right) \right], \quad v^{*}_{i,k} = v^n_{i,k} + \Delta t \left[ R_v - \tfrac{f}{2} \left( u^n_{i,k} + u^{*}_{i,k} \right) \right], \quad R_u = \frac{\mathcal{A}^h + \mathcal{A}^v}{V_{i,k}} + a_{bc,x}\f] | Predictor | (5-9) | |
 
-with \f$\mathcal{A}\f$ and \f$\mathcal{D}^h\f$ of (5-7) and (5-8) and the same for \f$v\f$ in \f$R_v\f$. Only inflow through a face changes the cell's velocity, toward the velocity
+with \f$\mathcal{A}\f$ of (5-7) and (5-8) and the same for \f$v\f$ in \f$R_v\f$. Only inflow through a face changes the cell's velocity, toward the velocity
 of the water arriving, so a uniform velocity field is unchanged by advection regardless of the
-divergence of the breathing layers. \f$\mathcal{D}^h\f$ is the horizontal viscosity term of
-@ref fvq_hydro_ref_ch8_horizontal_diffusion "Chapter 8" (zero by default). \f$f\f$ is the Coriolis
+divergence of the breathing layers. Horizontal viscosity (zero by default) then acts on
+\f$u^*\f$ and \f$v^*\f$ as a substepped operator of its own,
+@ref fvq_hydro_ref_ch8_horizontal_diffusion "Chapter 8" (8-7). \f$f\f$ is the Coriolis
 parameter (`coriolis`, default 0 1/s; set \f$2\Omega\sin\phi\f$ for a large lake). The Coriolis term
 is trapezoidal with the other rates held, and (5-9) is solved in closed form: with
 \f$\alpha = \tfrac{1}{2} f\Delta t\f$,

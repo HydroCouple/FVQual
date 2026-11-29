@@ -720,7 +720,18 @@ private:
 
     //! Prescribed inflow values, by (boundary, species); NaN means ambient.
     std::vector<double> m_boundaryValue;
-    void   applyHorizontalDiffusion(double dt, std::span<double> values);
+    /*!
+     * \brief Along-layer diffusion of one field by (8-1)-(8-6): two-point
+     *        conductance on the normal distance, the least-squares
+     *        non-orthogonal correction, substeps at 0.45 of the convex limit.
+     *
+     * Scalars pass `horizontalDiffusivity` with the Zalesak limiter on.
+     * Momentum passes `horizontalViscosity` for u and v separately with it
+     * off: limiting each component on its own would make the result depend
+     * on the axes, whereas the linear correction is rotation-invariant.
+     */
+    void   applyHorizontalDiffusion(double dt, double coefficient, bool limited,
+                                    std::span<double> values);
     void   applySurfaceHeatFlux(double dt);
     double bottomDragCoefficient(int64_t column) const;
 
