@@ -294,18 +294,7 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
             if (m_structures.count() == 0)
                 return true;
 
-            // What each column can release over this substep without going
-            // below the external mode's dry depth: a pump caps itself at it.
-            const std::vector<double> &depth = m_external.depth();
-            const double dry = m_external.options().dryDepth;
-            m_withdrawable.resize(surfaceElevation.size());
-            for (size_t c = 0; c < surfaceElevation.size(); ++c)
-            {
-                const double bed = surfaceElevation[c] - depth[c];
-                m_withdrawable[c] = substep > 0.0
-                    ? m_external.volumeAbove(static_cast<int64_t>(c), bed + dry) / substep
-                    : 0.0;
-            }
+            fillWithdrawable(surfaceElevation, substep);
 
             if (!m_structures.update(surfaceElevation, m_sources, error, m_withdrawable))
                 return false;
@@ -331,6 +320,21 @@ bool InternalModeSolver::initialize(Mesh::LayeredMesh &mesh, State::StateStore &
     m_checkpointReady = true;
     message.clear();
     return true;
+}
+
+void InternalModeSolver::fillWithdrawable(std::span<const double> surfaceElevation,
+                                          double interval)
+{
+    const std::vector<double> &depth = m_external.depth();
+    const double               dry   = m_external.options().dryDepth;
+    m_withdrawable.resize(surfaceElevation.size());
+    for (size_t c = 0; c < surfaceElevation.size(); ++c)
+    {
+        const double bed = surfaceElevation[c] - depth[c];
+        m_withdrawable[c] = interval > 0.0
+            ? m_external.volumeAbove(static_cast<int64_t>(c), bed + dry) / interval
+            : 0.0;
+    }
 }
 
 void InternalModeSolver::updateDensity()
@@ -1985,10 +1989,19 @@ bool InternalModeSolver::step(double dt, std::string &message)
     //     This is the opening rating only. The feedback itself lives in the
     //     external subcycle, where the head actually moves — see the updater
     //     installed in initialize() and StructureSet::update().
-    if (m_structures.count() > 0 &&
-        !m_structures.update(m_external.surfaceElevation(), m_sources, message))
+    //
+    //     A withdrawing pump is capped here as it is in the subcycle, at what
+    //     its column can supply over this step. Rated at full capacity on a
+    //     column the subcycle had run dry, it set a withdrawal limit far below
+    //     the step the previous (capped) release allowed, and every such step
+    //     was subdivided by a nested advance(): one level deeper each step,
+    //     until the stack overflowed.
+    if (m_structures.count() > 0)
     {
-        return false;
+        fillWithdrawable(m_external.surfaceElevation(), dt);
+        if (!m_structures.update(m_external.surfaceElevation(), m_sources, message,
+                                 m_withdrawable))
+            return false;
     }
 
     // 3b. Place the inflows and withdrawals against the *current* density

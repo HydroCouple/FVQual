@@ -376,6 +376,13 @@ TEST(Structures, AnUncontrolledPumpRunsDryWithoutEmptyingItsColumn)
     const double depth = reservoir.solver.external().depth()[0];
     EXPECT_GE(depth, dry * (1.0 - 1.0e-9)) << "the column went below the dry depth";
     EXPECT_LT(depth, 0.01) << "the pump should have drawn the column down to dry";
+
+    // Dry, the pump releases nothing, so it no longer limits the step. Rated
+    // at full capacity at the start of each step, it held the step near 0.05 s
+    // and every step was subdivided in a nested advance(), one level deeper
+    // each time: about 4,000 levels here, which overflowed Windows' 1 MB stack.
+    EXPECT_GT(reservoir.solver.diagnostics().timeStep, 1.0)
+        << "a pump on a dry column must not hold the time step down";
 }
 
 TEST(Structures, ReservoirDrawsDownToItsWeirCrestAndStops)

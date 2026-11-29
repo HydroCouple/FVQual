@@ -643,6 +643,13 @@ public:
     void updateDensity();
 
     /*!
+     * \brief Fills m_withdrawable with the release (m³/s) each column can
+     *        supply over `interval` without going below the external mode's
+     *        dry depth; a withdrawing pump caps itself at it.
+     */
+    void fillWithdrawable(std::span<const double> surfaceElevation, double interval);
+
+    /*!
      * \brief Volume-weighted total of a transported species (concentration x m³).
      */
     [[nodiscard]] double totalSpeciesMass(int species) const;
