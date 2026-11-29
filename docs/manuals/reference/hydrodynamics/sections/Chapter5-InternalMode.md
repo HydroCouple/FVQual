@@ -230,6 +230,12 @@ composition `maximum_time_step_s`). The withdrawal limit \f$\Delta t_{wd}\f$ of 
 after the clamp and is never raised to the floor. The diagnostics record which limit bound and where:
 `limitingColumn`, `limitingLayer`, `limitingSpeed` and `limitIsVertical`.
 
+A step raised to \f$\Delta t_{\min}\f$ violates the advective or vertical limit. Every
+`stableTimeStep()` call records \f$\min(\Delta t_h, \Delta t_v)\f$ before the floor as
+`requestedTimeStep`, and `advance` counts each step it takes longer than that as `clampedSteps`,
+accumulating from `initialize`. A step shortened by \f$\Delta t_{wd}\f$ or by a target time is not
+counted. Nor is a step that `step()` subdivides; its nested `advance` counts its own steps.
+
 ## 5.7 Step control and retries
 
 Three conditions make `step(dt)` hand its interval to `advance(dt)`, which subdivides it:
@@ -279,6 +285,7 @@ initialized".
 | `totalVolume` | sum of cell volumes (m³) |
 | `maxRichardson` | largest gradient Richardson number (Richardson closure only) |
 | `limitingColumn`, `limitingLayer`, `limitingSpeed`, `limitIsVertical` | which limit set the last stable step, and where |
+| `requestedTimeStep`, `clampedSteps` | last stable step before the floor (s); steps raised to the floor since `initialize` |
 
 `profile()` returns accumulated wall-clock time per stage (density, pressure, forcing, external,
 momentum, geometry, fluxes, transport, settling, reactions, total), in nanoseconds.
@@ -303,8 +310,6 @@ momentum, geometry, fluxes, transport, settling, reactions, total), in nanosecon
   friction uses the conveyance depth where a storage curve exists (Chapter 9).
 - **Conservative internal-wave estimate.** (5-17) uses the domain-wide contrast and the deepest
   column, so it can be much more restrictive than the actual internal wave.
-- **Floor without a count.** A step raised to `minTimeStep` violates the advective limit and, unlike
-  the external mode, is not counted.
 
 ## 5.11 Verification
 

@@ -254,6 +254,23 @@ struct FVQual_EXPORT InternalModeDiagnostics
     int     limitingLayer   = -1;
     double  limitingSpeed   = 0.0;
     bool    limitIsVertical = false;
+
+    /*!
+     * \brief The step the advective and vertical limits allow, before the
+     *        `minTimeStep` floor (s), and how many steps were forced above it.
+     *
+     * Raising a step to the floor takes a step those limits forbid, and
+     * stableTimeStep() alone cannot show it: a floor of 12 s returns 12 s
+     * whether the limit is 9 s or 12 s. `requestedTimeStep` is set by every
+     * stableTimeStep() call. `clampedSteps` counts the steps advance() took
+     * longer than it, accumulating from initialize(). A step shortened by the
+     * withdrawal limit or a target time is not counted, and neither is one
+     * that step() subdivides: its nested advance() counts its own steps. The
+     * external mode keeps its own count, BarotropicDiagnostics::clampedSteps.
+     */
+    double  requestedTimeStep = 0.0;
+    int64_t clampedSteps      = 0;
+
     int64_t externalSteps = 0;   //!< External substeps taken.
     int64_t steps         = 0;   //!< Internal steps taken by advance().
 };

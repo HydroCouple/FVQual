@@ -750,6 +750,38 @@ TEST(InternalMode, TimeStepAccountsForHorizontalDensityContrast)
                           << " s ignores the horizontal density contrast";
 }
 
+TEST(InternalMode, AStepForcedUpToTheFloorIsCounted)
+{
+    // stableTimeStep() returns the floor whether the limit is below it or at
+    // it, so a step raised to the floor looked like a genuine one. The lock
+    // exchange's internal wave allows about 9.3 s by (5-17); a 12 s floor
+    // forces every step above that, and each must be counted.
+    const auto bed  = [](double) { return -10.0; };
+    const auto lock = [](double x, double) { return x < 100.0 ? 5.0 : 25.0; };
+
+    InternalModeOptions floored = quietOptions();
+    floored.minTimeStep         = 12.0;
+
+    Model       model;
+    std::string message;
+
+    model.build(20, 8, 200.0, 20.0, bed, lock, floored);
+    ASSERT_TRUE(model.solver.advance(36.0, message)) << message;
+
+    EXPECT_EQ(model.solver.diagnostics().steps, 3);
+    EXPECT_EQ(model.solver.diagnostics().clampedSteps, 3);
+    EXPECT_LT(model.solver.diagnostics().requestedTimeStep, 12.0);
+
+    // At the default floor the same run takes the steps it asks for.
+    Model control;
+
+    control.build(20, 8, 200.0, 20.0, bed, lock, quietOptions());
+    ASSERT_TRUE(control.solver.advance(36.0, message)) << message;
+
+    EXPECT_GT(control.solver.diagnostics().steps, 3);
+    EXPECT_EQ(control.solver.diagnostics().clampedSteps, 0);
+}
+
 TEST(InternalMode, AdvanceLandsExactlyOnTheTargetTime)
 {
     Model model;

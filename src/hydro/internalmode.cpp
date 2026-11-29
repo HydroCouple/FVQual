@@ -666,6 +666,9 @@ double InternalModeSolver::stableTimeStep() const
         }
     }
 
+    // Before the floor, so advance() can count a step raised above it.
+    m_diagnostics.requestedTimeStep = limit;
+
     // A net-zero source can still flush a cell's entire scalar inventory.
     // Never raise this depletion limit to the hydrodynamic time-step floor.
     return std::min(std::min(std::max(limit, m_options.minTimeStep), m_options.maxTimeStep),
@@ -2402,12 +2405,19 @@ bool InternalModeSolver::advance(double duration, std::string &message)
     while (m_time < target - 1.0e-12)
     {
         const double dt = std::min({stableTimeStep(), target - m_time, nextOperationTime() - m_time});
+        const double requested = m_diagnostics.requestedTimeStep;
 
         if (dt <= 0.0)
             break;
 
         if (!step(dt, message))
             return false;
+
+        // Only the floor makes dt longer than the requested step. A step that
+        // step() subdivided ended on a shorter substep, which its nested
+        // advance() has already judged.
+        if (dt > requested * (1.0 + 1.0e-12) && m_diagnostics.timeStep == dt)
+            ++m_diagnostics.clampedSteps;
 
         ++steps;
     }

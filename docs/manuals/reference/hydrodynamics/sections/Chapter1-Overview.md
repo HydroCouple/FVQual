@@ -202,8 +202,8 @@ density (1000 kg/m³), and \f$Q_{\mathrm{out}}\f$ is the gross placed withdrawal
 The external mode has its own limit, \f$C_r^{e} \min_i A_i / \sum_e L_e (\vert u_n \vert + \sqrt{gH_i})\f$
 with \f$C_r^{e} = 0.45\f$, clamped to [10⁻⁶, 60] s (Chapter 4). It is not part of the internal
 limit: the external mode subcycles inside whatever internal step is chosen. The internal floor of
-0.001 s can exceed the advective limit; unlike the external mode, the internal mode does not count
-such clamped steps.
+0.001 s can exceed the advective limit. Both modes count the steps raised to their floor
+(`clampedSteps`, Chapters 4 and 5); the C API's `FVQ_Diagnostics` does not carry the counts.
 
 The only composition key in this group is `maximum_time_step_s` (the internal ceiling,
 default 300 s). The others are `FVQ_Options` fields of the C API (`cflNumber`, `minTimeStep`,

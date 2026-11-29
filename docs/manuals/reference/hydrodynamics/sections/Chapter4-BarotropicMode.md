@@ -210,10 +210,11 @@ strong wind. The result is clamped to \f$[\Delta t_{\min}, \Delta t_{\max}]\f$
 (`minTimeStep` \f$10^{-6}\f$ s, `maxTimeStep` 60 s). A completely dry domain returns
 \f$\Delta t_{\max}\f$.
 
-A step clamped **up** to the floor violates the Courant condition. The solver counts such steps
-(`BarotropicDiagnostics::clampedSteps`), records the unclamped value (`requestedTimeStep`) and
-reports `timeStepFloorWasBinding()` after an `advance`; results after a clamped step are not
-trustworthy.
+A step clamped **up** to the floor violates the Courant condition. Every `stableTimeStep()` call
+records the unclamped value (`BarotropicDiagnostics::requestedTimeStep`). `advance` counts each
+substep it takes longer than that value (`clampedSteps`); the count accumulates from `initialize`,
+so `timeStepFloorWasBinding()` stays true once a substep has been clamped. Results after a clamped
+step are not trustworthy.
 
 `advance(duration)` repeats \f$\Delta t = \min(\Delta t_e, t_{\mathrm{target}} - t)\f$ until the
 target is reached, so the last substep is trimmed and the solver lands on the target time exactly,
@@ -267,7 +268,7 @@ positive"; "advance duration must be non-negative".
 | `maxCourant` | \f$C^e_r \Delta t / \Delta t_e\f$ after the last substep |
 | `totalVolume` | \f$\sum_i H_i A_i\f$ (m³) |
 | `wetColumns` | columns with \f$H > h_{\mathrm{dry}}\f$ |
-| `requestedTimeStep`, `clampedSteps` | unclamped stable step; substeps forced up to the floor |
+| `requestedTimeStep`, `clampedSteps` | unclamped stable step; substeps forced up to the floor since `initialize` |
 
 `totalVolume` multiplies the depth at the column's bed by the plan area. For a column with a storage
 curve that is not the volume the column holds; use the layered mesh's `totalVolume()` or the

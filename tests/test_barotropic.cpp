@@ -702,6 +702,35 @@ TEST(Barotropic, StableTimeStepFollowsTheCflCondition)
     EXPECT_NEAR(solver.stableTimeStep(), expected, 1.0e-9 * expected);
 }
 
+TEST(Barotropic, EachSubstepForcedUpToTheFloorIsCountedOnce)
+{
+    // The channel above allows about 0.096 s; a 0.2 s floor forces every
+    // substep above that. step() and reporting callers also call
+    // stableTimeStep(), so counting there counted each substep twice.
+    const HorizontalMesh mesh =
+        channel(50, 500.0, 20.0, [](double) { return -25.0; });
+
+    BarotropicOptions options = frictionlessOptions();
+    options.minTimeStep       = 0.2;
+
+    BarotropicSolver solver;
+    std::string      message;
+
+    ASSERT_TRUE(solver.initialize(mesh, options, message)) << message;
+    solver.setUniformSurface(0.0);
+
+    ASSERT_TRUE(solver.advance(1.0, message)) << message;
+
+    EXPECT_EQ(solver.diagnostics().steps, 5);
+    EXPECT_EQ(solver.diagnostics().clampedSteps, 5);
+    EXPECT_LT(solver.diagnostics().requestedTimeStep, 0.2);
+    EXPECT_TRUE(solver.timeStepFloorWasBinding());
+
+    (void)solver.stableTimeStep();
+    EXPECT_EQ(solver.diagnostics().clampedSteps, 5)
+        << "asking for the stable step is not taking one";
+}
+
 TEST(Barotropic, AdvanceLandsExactlyOnTheTargetTime)
 {
     // The internal mode will subcycle this solver, so the two clocks have to

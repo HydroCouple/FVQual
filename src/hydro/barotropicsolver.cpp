@@ -700,11 +700,6 @@ double BarotropicSolver::stableTimeStep() const
 
     m_diagnostics.requestedTimeStep = requested;
 
-    // Record rather than hide: clamping *up* to the floor takes a step the
-    // Courant condition forbids. See BarotropicDiagnostics::clampedSteps.
-    if (requested < m_options.minTimeStep)
-        ++m_diagnostics.clampedSteps;
-
     return std::clamp(requested, m_options.minTimeStep, m_options.maxTimeStep);
 }
 
@@ -1387,13 +1382,20 @@ bool BarotropicSolver::advance(double duration, std::string &message)
         // Trim the final substep so the solver lands exactly on the target:
         // the internal mode subcycles this solver and needs the two clocks
         // to agree to the bit.
-        const double dt = std::min(stableTimeStep(), target - m_time);
+        const double dt        = std::min(stableTimeStep(), target - m_time);
+        const double requested = m_diagnostics.requestedTimeStep;
 
         if (dt <= 0.0)
             break;
 
         if (!step(dt, message))
             return false;
+
+        // Record rather than hide: a substep longer than the Courant-limited
+        // one was clamped *up* to the floor, which the Courant condition
+        // forbids. See BarotropicDiagnostics::clampedSteps.
+        if (dt > requested * (1.0 + 1.0e-12))
+            ++m_diagnostics.clampedSteps;
 
         ++steps;
     }

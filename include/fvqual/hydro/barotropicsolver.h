@@ -121,6 +121,12 @@ struct FVQual_EXPORT BarotropicDiagnostics
      *
      * A guard that keeps a model running instead of telling you it cannot is
      * worse than one that stops. These make the clamp visible.
+     *
+     * `requestedTimeStep` is set by every stableTimeStep() call. `clampedSteps`
+     * counts the substeps advance() took longer than that, and accumulates
+     * from initialize(). It is counted in advance(), not in stableTimeStep(),
+     * which step() and reporting callers also call: counting there counted
+     * each clamped substep twice.
      */
     double  requestedTimeStep = 0.0;
     int64_t clampedSteps      = 0;
@@ -528,10 +534,11 @@ public:
     }
 
     /*!
-     * \brief Whether the time-step floor bound during the last advance().
+     * \brief Whether the time-step floor has bound since initialize().
      *
      * True means at least one step violated the Courant condition. Results
-     * after that are not trustworthy, however plausible they look.
+     * after that are not trustworthy, however plausible they look. The count
+     * is not reset by advance(), so this stays true once it is.
      */
     [[nodiscard]] bool timeStepFloorWasBinding() const noexcept
     {
