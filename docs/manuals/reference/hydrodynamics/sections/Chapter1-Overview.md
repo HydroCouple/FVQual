@@ -278,7 +278,7 @@ coefficient named in this volume. Composition keys are documented in
 | Background diffusivity | \f$K_b\f$ | 10⁻⁷ m²/s | `background_diffusivity_m2_s` | `backgroundDiffusivity` | |
 | Convective mixing | \f$K_c\f$ | 0.1 m²/s | `convective_mixing_m2_s` | `convectiveMixing` | |
 | Stable-mixing multipliers | \f$s_\nu, s_K\f$ | 1, 1 | — | — | `stableViscosityScale`, `stableDiffusivityScale` |
-| Two-equation closure switch | — | off | — | — | `useTurbulenceClosure` |
+| Two-equation closure switch | — | off | `vertical_mixing_closure` | — | `useTurbulenceClosure` |
 | Horizontal viscosity | \f$\nu_h\f$ | 0 | `horizontal_viscosity_m2_s` | `horizontalViscosity` | |
 | Horizontal diffusivity | \f$K_h\f$ | 0 | `horizontal_diffusivity_m2_s` | `horizontalDiffusivity` | |
 | Bed roughness (Manning) | \f$n_M\f$ | 0.03 s/m^(1/3) | mesh package `roughness` per face | `manningN` | `setManning` |
@@ -286,7 +286,7 @@ coefficient named in this volume. Composition keys are documented in
 | Wind drag coefficient, air density | \f$C_D, \rho_a\f$ | 1.3×10⁻³, 1.225 kg/m³ | `drag_coefficient`, `air_density_kg_m3` | — | |
 | Internal Courant number | \f$C_r\f$ | 0.5 | — | `cflNumber` | |
 | Internal step floor and ceiling | \f$\Delta t_{\min}, \Delta t_{\max}\f$ | 0.001 s, 300 s | `maximum_time_step_s` (ceiling) | `minTimeStep`, `maxTimeStep` | |
-| Salinity species for the equation of state | — | none (fresh water) | — | — | `salinitySpeciesId` |
+| Salinity species for the equation of state | — | none (fresh water) | `salinity_species` | — | `salinitySpeciesId` |
 | External Courant number, dry depth, step bounds | \f$C_r^{e}, h_{\mathrm{dry}}\f$ | 0.45, 10⁻³ m, [10⁻⁶, 60] s | — | — | `BarotropicOptions` (standalone external solver only) |
 | Pressure-closure density reconstruction | — | piecewise linear | — | — | `HydrostaticPressureClosure::Options` |
 | \f$k\f$–\f$\varepsilon\f$ coefficients | Table 7-2 | standard set | — | — | not reachable through `InternalModeSolver` |

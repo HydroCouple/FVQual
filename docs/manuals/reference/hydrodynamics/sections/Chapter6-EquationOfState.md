@@ -113,7 +113,8 @@ the results only through the \f$1/\rho_0\f$ factors and the Boussinesq residual 
 ## 6.6 Assumptions and limitations
 
 - One-atmosphere density: no compressibility.
-- Salinity is used only through `salinitySpeciesId`, which no composition key sets.
+- Salinity is used only through `salinitySpeciesId` (composition key `salinity_species`; not in
+  the C API), a transported species read in kg/m³.
 - Density-matched placement computes the inflow density from its temperature alone,
   \f$\rho_w(T_{\mathrm{in}})\f$, even when the ambient density includes salinity.
 - Suspended solids never change the model's density.
@@ -128,6 +129,7 @@ the results only through the \f$1/\rho_0\f$ factors and the Boussinesq residual 
 | `EquationOfState.DensityFallsMonotonicallyAboveTheMaximum` | Density decreases with temperature above the maximum |
 | `EquationOfState.SalinityAndSolidsIncreaseDensity` | (6-2) increases density with salinity and gives 1024.8 ± 0.5 kg/m³ at 20 °C and \f$S = 35\f$; (6-5) adds less than 1 kg/m³ for 1 kg/m³ of solids |
 | `EquationOfState.StratificationContrastIsPhysicallySized` | A 25 °C epilimnion over a 5 °C hypolimnion differs by 2 to 4 kg/m³ |
+| `InternalMode.SalinityDrivesALockExchange` | With `salinitySpeciesId` set, density is \f$\rho(T, S)\f$ in every cell, and salt alone at a uniform 10 °C drives a lock-exchange front at 0.23 m/s against 0.31 m/s from \f$0.5\sqrt{g'H}\f$ (within the thermal test's 35 %), conserving salt |
 | `InternalMode.StratifiedBasinOnAFlatBedStaysAtRest` | A density-stratified basin at rest stays at rest and keeps its stratification |
 
 ## 6.8 Source map

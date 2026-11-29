@@ -250,7 +250,8 @@ the @ref fvq_quality_reference_manual "Water Quality Reference Manual"; its use 
 Table 7-1 lists the Richardson coefficients, all reachable through `FVQ_Options` and, as
 `neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s` and
 `convective_mixing_m2_s`, through a composition, except the two multipliers; Table 7-2 lists the
-\f$k\f$–\f$\varepsilon\f$ coefficients, reachable by no public path. The closure switch is native only.
+\f$k\f$–\f$\varepsilon\f$ coefficients, reachable by no public path. The closure switch is set from a composition by
+`vertical_mixing_closure` (`k-epsilon`); the C API does not reach it.
 The wind stress that drives the surface friction velocity comes from the meteorology section or from
 `windStressX/Y` (Chapter 11); the bed roughness from `manningN` or the mesh package `roughness`.
 
@@ -261,8 +262,9 @@ The wind stress that drives the surface friction velocity comes from the meteoro
 - The \f$k\f$–\f$\varepsilon\f$ discretization uses interface spacings \f$h_m h_{m\pm1}\f$ in its
   diffusion coefficients, which is not a conservative finite-volume form on unequal layers; the
   closure's own variables are not required to be conserved.
-- The \f$k\f$–\f$\varepsilon\f$ closure is not reachable from a composition or the C API, and no test
-  runs it inside the full internal mode; its tests drive `TurbulenceClosure` directly.
+- The \f$k\f$–\f$\varepsilon\f$ closure is not reachable from the C API. One test runs it inside the
+  full internal mode (§7.9), for boundedness and conservation; no test compares its profiles with
+  measurements or a reference model.
 - Both closures use the same coefficients in every column; there is no horizontal variation of the
   background values.
 
@@ -271,6 +273,7 @@ The wind stress that drives the surface friction velocity comes from the meteoro
 | Test | What it shows |
 |---|---|
 | `InternalMode.StratificationSuppressesVerticalMixing` | Interior mixing in a stratified basin is below a homogeneous control, and \f$Ri > 1\f$ |
+| `InternalMode.TheKEpsilonClosureRunsInTheFullModel` | The two-equation closure in the full internal mode: a wind-stirred (0.1 Pa), stratified basin over 600 s keeps every coefficient finite and within the closure's bounds, mixes at the surface (about 3×10⁻³ m²/s) while the thermocline stays at the floor, and conserves heat to 10⁻¹⁰ |
 | `MomentumGeometry.StableScalarAndViscosityScalesAreIndependent` | \f$s_\nu\f$ and \f$s_K\f$ act only on their own coefficient; convective adjustment survives both |
 | `MomentumGeometry.InvalidAndUnsupportedDiagnosticScalesAreRefused` | Negative or infinite multipliers, and multipliers with the two-equation closure, are refused |
 | `MomentumGeometry.TaperedViscosityMatchesIndependentTwoBoxImpulse` | The two-cell example of §7.5 to \f$10^{-12}\f$, with the audit's dissipation and residuals |

@@ -715,6 +715,110 @@ TEST(InternalMode, StratificationSuppressesVerticalMixing)
     EXPECT_GT(stratified.solver.diagnostics().maxRichardson, 1.0);
 }
 
+TEST(InternalMode, SalinityDrivesALockExchange)
+{
+    // The full model with salinitySpeciesId: density is EOS(T, S) in every cell,
+    // and salt alone, at a uniform temperature, drives a gravity current.
+    constexpr double kLength = 200.0;
+    constexpr double kDepth  = 10.0;
+    constexpr double kEnd    = 60.0;
+    constexpr double kSalt   = 5.0;
+
+    const double light    = EquationOfState::density(10.0, 0.0);
+    const double heavy    = EquationOfState::density(10.0, kSalt);
+    const double reduced  = kGravity * (heavy - light) / kReferenceDensity;
+    const double analytic = 0.5 * std::sqrt(reduced * kDepth);
+
+    InternalModeOptions options = quietOptions();
+    options.salinitySpeciesId   = "DYE";
+
+    Model model;
+    model.build(80, 10, kLength, 20.0, [](double) { return -kDepth; },
+                [](double, double) { return 10.0; }, options, /*withTracer=*/true);
+
+    for (int64_t c = 0; c < model.layered.columnCount(); ++c)
+        for (int k = 0; k < model.layered.layerCount(); ++k)
+            model.state.speciesAt(model.tracer, model.layered.cell(c, k)) =
+                model.horizontal.faceCentroidX()[static_cast<size_t>(c)] < 100.0 ? kSalt : 0.0;
+
+    // Re-initialize so the density is computed from the salinity just set.
+    std::string message;
+    ASSERT_TRUE(model.solver.initialize(model.layered, model.state, model.registry, options, message))
+        << message;
+
+    for (int64_t i = 0; i < model.state.cellCount(); ++i)
+        EXPECT_EQ(model.state.density[static_cast<size_t>(i)],
+                  EquationOfState::density(model.state.speciesAt(model.temperature, i),
+                                           model.state.speciesAt(model.tracer, i)));
+
+    const double salt = model.solver.totalSpeciesMass(model.tracer);
+    ASSERT_TRUE(model.solver.advance(kEnd, message)) << message;
+
+    double front = 0.5 * kLength;
+
+    for (int64_t c = 0; c < model.layered.columnCount(); ++c)
+    {
+        const double bottom = model.state.speciesAt(
+            model.tracer, model.layered.cell(c, model.layered.layerCount() - 1));
+
+        if (bottom > 0.5 * kSalt)
+            front = std::max(front, model.horizontal.faceCentroidX()[static_cast<size_t>(c)]);
+    }
+
+    const double measured = (front - 0.5 * kLength) / kEnd;
+
+    // The thermal lock exchange's tolerance: a first-order front runs slow.
+    EXPECT_NEAR(measured, analytic, 0.35 * analytic)
+        << "measured " << measured << " m/s vs theory " << analytic << " m/s";
+    EXPECT_LT(model.maximumSpeed(), 3.0 * analytic);
+    EXPECT_LT(std::abs(model.solver.totalSpeciesMass(model.tracer) - salt) / salt, 1.0e-10);
+}
+
+TEST(InternalMode, TheKEpsilonClosureRunsInTheFullModel)
+{
+    // The two-equation closure inside the full internal mode: a wind-stirred,
+    // stratified basin stays finite and within the closure's bounds, mixes at
+    // the surface, and conserves heat.
+    InternalModeOptions options  = quietOptions();
+    options.useTurbulenceClosure = true;
+    options.windStressX          = 0.1;
+
+    Model model;
+    model.build(16, 12, 400.0, 40.0, [](double) { return -12.0; }, stratifiedProfile, options);
+
+    const double heat = model.solver.totalSpeciesMass(model.temperature);
+
+    std::string message;
+    ASSERT_TRUE(model.solver.advance(600.0, message)) << message;
+
+    const FVQual::Hydro::TurbulenceOptions bounds;
+    double surfacePeak = 0.0;
+
+    for (int64_t c = 0; c < model.layered.columnCount(); ++c)
+    {
+        for (int k = 0; k <= model.layered.layerCount(); ++k)
+        {
+            const size_t slot = static_cast<size_t>(model.layered.interfaceSlot(c, k));
+            const double viscosity   = model.solver.eddyViscosity()[slot];
+            const double diffusivity = model.solver.eddyDiffusivity()[slot];
+
+            ASSERT_TRUE(std::isfinite(viscosity) && std::isfinite(diffusivity)) << c << ", " << k;
+            EXPECT_GE(viscosity, bounds.minViscosity);
+            EXPECT_LE(viscosity, bounds.maxViscosity);
+            EXPECT_GE(diffusivity, bounds.minDiffusivity);
+        }
+
+        surfacePeak = std::max(surfacePeak, model.solver.eddyViscosity()[static_cast<size_t>(
+                                                model.layered.interfaceSlot(c, 0))]);
+    }
+
+    // The wind stirs the surface well above the molecular floor (about 3e-3 m2/s
+    // at the surface interface; the thermocline below stays at the floor).
+    EXPECT_GT(surfacePeak, 100.0 * bounds.minViscosity);
+    EXPECT_LT(model.maximumSpeed(), 1.0);
+    EXPECT_LT(std::abs(model.solver.totalSpeciesMass(model.temperature) - heat) / heat, 1.0e-10);
+}
+
 // ── Contracts ─────────────────────────────────────────────────────────────
 
 TEST(InternalMode, DefaultClosureIsHydrostaticAndSwappable)

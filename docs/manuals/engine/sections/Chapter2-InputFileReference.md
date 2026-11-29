@@ -200,6 +200,7 @@ arguments fall into seven kinds:
 | Identifier map | `conservative_species`, `reaction_constants` | `{"name": value, ...}`; `{"identifiers": ["a", "b"], "values": [1, 2]}`; `{"@uri": "file.json"}` naming a file that holds either form |
 | File reference | `kinetics_file`, `recorded_inflows` | `{"@uri": "path"}`; `{"values": ["path"]}`; `["path"]` |
 | Operations section | `meteorology`, `sources`, `structures`, `outlet_groups`, `open_boundaries`, `internal_transfers`, `reaction_deck`, `timeseries` | `{"schema": "fvqual.operations/1.0", "section": "<argument id>", "value": <value>}` inline, with exactly these three keys; or `{"@uri": "file.json"}` naming a file that holds that wrapper or the bare `value` |
+| Text | `salinity_species`, `vertical_mixing_closure` | `"k-epsilon"` (a JSON string) or `{"values": ["k-epsilon"]}` |
 | Calendar text | `start_datetime`, `end_datetime` | `"2001-09-01T00:00:00Z"` (a JSON string) or `{"values": ["2001-09-01 00:00:00"]}` |
 | Mesh | `mesh` | `{"@uri": "basin.mesh.json"}` or `{"@uri": "basin.nc"}`; a binding `{"@from": {...}}` |
 | Time series | `met_air_temperature` | `{"times": [...], "values": [...]}`; `{"@uri": "air.csv"}` or `{"@uri": "air.json"}` |
@@ -336,7 +337,7 @@ text of each prefix).
 ## 2.2 Component Arguments {#fvq_engine_ch2_arguments}
 
 The FVQual component (`FVQualComponent`,
-[src/component/fvqualcomponent.cpp](../../../../src/component/fvqualcomponent.cpp)) declares 36
+[src/component/fvqualcomponent.cpp](../../../../src/component/fvqualcomponent.cpp)) declares 38
 arguments and two inputs. Arguments are set once, from `components[].arguments` in the
 composition, before the component initializes; inputs receive values from another component
 during the run. All of them are optional. This section gives one entry per argument and input;
@@ -369,6 +370,7 @@ below says which applies. Appendix A.3 (@ref fvq_engine_msg_component) lists the
 | `maximum_time_step_s` | number array [1] | 300 | s | @ref fvq_engine_arg_maximum_time_step_s "2.2.9" |
 | `horizontal_diffusivity_m2_s` | number array [1] | 0 | m²/s | @ref fvq_engine_arg_horizontal_diffusivity_m2_s "2.2.10" |
 | `coriolis_parameter_s_inv`, `horizontal_viscosity_m2_s`, `neutral_viscosity_m2_s`, `background_viscosity_m2_s`, `background_diffusivity_m2_s`, `convective_mixing_m2_s` | number array [1] each | 0, 0, 10⁻², 10⁻⁶, 10⁻⁷, 0.1 | 1/s, then m²/s | @ref fvq_engine_arg_hydrodynamics "2.2.25" |
+| `salinity_species`, `vertical_mixing_closure` | text | none (fresh water); `richardson` | kg/m³ (salinity) | @ref fvq_engine_arg_salinity_closure "2.2.26" |
 | `epoch_julian_day` | number array [1] | 2440587.5 | day | @ref fvq_engine_arg_epoch_julian_day "2.2.11" |
 | `initial_surface_elevation_m` | number array [1 or faces] | 0, or bed plus package depth | m | @ref fvq_engine_arg_initial_surface_elevation_m "2.2.12" |
 | `initial_temperature_c` | number array [1, layers or cells] | `geometry_values[3]` | °C | @ref fvq_engine_arg_initial_temperature_c "2.2.13" |
@@ -1199,6 +1201,38 @@ Remarks:
 Messages (initialization): `<argument> requires one finite value`;
 `coriolis_parameter_s_inv must not exceed 2 Omega = 1.4584e-4 1/s in magnitude (f = 2 Omega sin(latitude), not the latitude)`;
 `<argument> must be nonnegative`.
+
+### 2.2.26 Arguments: `salinity_species` and `vertical_mixing_closure` {#fvq_engine_arg_salinity_closure}
+
+Purpose:
+Name the species whose concentration is salinity in the equation of state, and choose the
+vertical-mixing closure.
+
+Format:
+```json
+"conservative_species":    {"salt": 0.5},
+"salinity_species":        "salt",
+"vertical_mixing_closure": "k-epsilon"
+```
+
+Parameters:
+
+| Name | Type | Units | Default | Valid range | Required | Meaning |
+| --- | --- | --- | --- | --- | --- | --- |
+| `salinity_species` | text | | none (fresh water) | a transported species in `kg/m3` | no | The species read as salinity S in kg/m³ (about PSU) by the equation of state (solver option `salinitySpeciesId`; Hydrodynamics Ch 6). Not temperature, age or a benthic store. |
+| `vertical_mixing_closure` | text | | `richardson` | `richardson`, `k-epsilon` | no | `richardson` is the Richardson-number closure set by the coefficients of 2.2.25; `k-epsilon` is the two-equation closure with its standard coefficients (`useTurbulenceClosure`; Hydrodynamics Ch 7). |
+
+Remarks:
+- A conservative species is in kg/m3, so it can carry salinity; a deck species must be declared in
+  `kg/m3`.
+- With `k-epsilon`, the four Richardson coefficients of 2.2.25 have no effect and are refused.
+- The C API reaches neither option.
+- The `args-salinity-closure` case runs with both.
+
+Messages (initialization): `salinity_species '<id>' is not a registered species`;
+`salinity_species '<id>' must be a transported species in kg/m3 (salinity in kg/m3, about PSU)`;
+`vertical_mixing_closure must be richardson or k-epsilon, not '<text>'`;
+`<argument> sets the Richardson closure, which vertical_mixing_closure k-epsilon replaces`.
 
 ## 2.3 Mesh and Vertical Grid Inputs {#fvq_engine_ch2_meshes}
 

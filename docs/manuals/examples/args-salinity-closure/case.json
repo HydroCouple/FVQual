@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.1",
+  "metadata": {"id": "args-salinity-closure", "caption": "Salinity in the equation of state and the two-equation closure"},
+  "components": [{
+    "id": "basin",
+    "info": {"component_info_id": "fvqual.component"},
+    "arguments": {
+      "geometry_counts": {"values": [3, 4]},
+      "geometry_values": {"values": [3000, 500, 20, 12, 600, 1800]},
+      "conservative_species":    {"salt": 0.5},
+      "salinity_species":        "salt",
+      "vertical_mixing_closure": "k-epsilon"
+    }
+  }],
+  "workflow": {"strategy": "time_stepped"},
+  "writers": [{"type": "csv", "path": "output/results.csv"}],
+  "run": {"manifest": "output/run.json"}
+}

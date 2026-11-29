@@ -265,6 +265,8 @@ private:
     std::unique_ptr<HydroCouple::SDK::Argument1DDouble> m_epochArgument;
     //! Calendar anchors: `start_datetime` sets the epoch, `end_datetime` the duration.
     std::unique_ptr<HydroCouple::SDK::Argument1DString> m_startDatetime, m_endDatetime;
+    //! Text options of the solver: `salinity_species` and `vertical_mixing_closure`.
+    std::unique_ptr<HydroCouple::SDK::Argument1DString> m_salinityArgument, m_closureArgument;
     std::unique_ptr<Coupling::IntervalTransferReceiver> m_receiver;
     size_t m_nextFrame = 0;
     std::unique_ptr<HydroCouple::SDK::Input1DString> m_liveInflow;

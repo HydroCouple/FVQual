@@ -227,6 +227,37 @@ TEST(ReservoirContract, HydrodynamicKeysRefuseInvalidValues) {
         EXPECT_NE(c.errors().back().message.find(text),std::string::npos)<<c.errors().back().message;
     }
 }
+TEST(ReservoirContract, SalinityAndTheTwoEquationClosureReachTheSolver) {
+    FVQualComponent c("salt");configure(c);
+    assign(c,"salinity_species","tracer");assign(c,"vertical_mixing_closure","k-epsilon");
+    c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Initialized)<<(c.errors().empty() ? "" : c.errors().back().message);
+    c.prepare();ASSERT_NE(c.status(),IModelComponent::ComponentStatus::Failed);
+    EXPECT_EQ(c.solver().options().salinitySpeciesId,"tracer");
+    EXPECT_TRUE(c.solver().options().useTurbulenceClosure);
+    c.update();EXPECT_NE(c.status(),IModelComponent::ComponentStatus::Failed)<<(c.errors().empty() ? "" : c.errors().back().message);
+    // Unset, both keep the solver's defaults: fresh water and the Richardson closure.
+    FVQualComponent d("fresh");configure(d);d.initialize();d.prepare();ASSERT_NE(d.status(),IModelComponent::ComponentStatus::Failed);
+    EXPECT_TRUE(d.solver().options().salinitySpeciesId.empty());EXPECT_FALSE(d.solver().options().useTurbulenceClosure);
+}
+TEST(ReservoirContract, SalinityAndClosureKeysRefuseWhatTheSolverCannotUse) {
+    using J=nlohmann::json;
+    const J deck{{"schema","fvqual.operations/1.0"},{"section","reaction_deck"},{"value","[species]\nsolids mg/L 0\nsed g/m2 2 benthic\n"}};
+    const std::vector<std::tuple<std::vector<std::pair<std::string,J>>,std::string>> cases{
+        {{{"salinity_species","nosuch"}},"salinity_species 'nosuch' is not a registered species"},
+        {{{"salinity_species","__TEMPERATURE__"}},"must be a transported species in kg/m3"},
+        {{{"reaction_deck",deck},{"salinity_species","solids"}},"salinity_species 'solids' must be a transported species in kg/m3"},
+        {{{"reaction_deck",deck},{"salinity_species","sed"}},"salinity_species 'sed' must be a transported species in kg/m3"},
+        {{{"vertical_mixing_closure","kepsilon"}},"vertical_mixing_closure must be richardson or k-epsilon, not 'kepsilon'"},
+        {{{"vertical_mixing_closure","k-epsilon"},{"neutral_viscosity_m2_s",J::array({5e-3})}},"neutral_viscosity_m2_s sets the Richardson closure"}};
+    for (const auto &[arguments,text] : cases) {
+        SCOPED_TRACE(text);
+        FVQualComponent c("bad");configure(c);
+        for (const auto &[id,value] : arguments) assign(c,id,value);
+        c.initialize();ASSERT_EQ(c.status(),IModelComponent::ComponentStatus::Failed);
+        ASSERT_FALSE(c.errors().empty());
+        EXPECT_NE(c.errors().back().message.find(text),std::string::npos)<<c.errors().back().message;
+    }
+}
 TEST(ReservoirContract, InitializeRehearsesPreparationWithoutOperations) {
     // The surface check lives only in prepare(); no operations section is given,
     // and initialize() still reports it, through the validation copy.

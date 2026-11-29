@@ -229,6 +229,12 @@ void FVQualComponent::createArguments()
     m_endDatetime = std::make_unique<CalendarArgument>("end_datetime", &m_settingDimension, 1, m_fileDefinition.get(), this);
     m_endDatetime->setCaption("End of the run as calendar text; sets duration_s from start_datetime");
     m_endDatetime->setIsOptional(true); (*m_endDatetime)[0] = std::string(); addArgument(m_endDatetime.get());
+    m_salinityArgument = std::make_unique<CalendarArgument>("salinity_species", &m_settingDimension, 1, m_fileDefinition.get(), this);
+    m_salinityArgument->setCaption("Species whose concentration (kg/m3, about PSU) enters the equation of state");
+    m_salinityArgument->setIsOptional(true); (*m_salinityArgument)[0] = std::string(); addArgument(m_salinityArgument.get());
+    m_closureArgument = std::make_unique<CalendarArgument>("vertical_mixing_closure", &m_settingDimension, 1, m_fileDefinition.get(), this);
+    m_closureArgument->setCaption("Vertical mixing closure: richardson or k-epsilon");
+    m_closureArgument->setIsOptional(true); (*m_closureArgument)[0] = std::string("richardson"); addArgument(m_closureArgument.get());
     using D = HydroCouple::IUnitDimensions::FundamentalUnitDimension;
     auto setting = [&](const char *id, const char *caption, double initial,
                        const char *units, double length, double time, double temperature = 0) {
@@ -396,6 +402,18 @@ bool FVQualComponent::initializeArguments(std::string &message)
     }
 
     if (!readReservoirArguments(message) || !registerConfiguredSpecies(message)) return false;
+    // The equation of state reads salinity in kg/m3 (about PSU), from a species the flow carries.
+    m_options.salinitySpeciesId = (*m_salinityArgument)[0];
+    if (!m_options.salinitySpeciesId.empty()) {
+        const std::string &id = m_options.salinitySpeciesId;
+        const int species = m_registry.indexOf(id);
+        if (species < 0) { message = "salinity_species '" + id + "' is not a registered species"; return false; }
+        const auto &definition = m_registry.definition(species);
+        if (!definition.isTransported() || definition.kind == State::SpeciesKind::Temperature ||
+            definition.kind == State::SpeciesKind::Age || definition.kilogramsPerCubicMeter() != 1.0) {
+            message = "salinity_species '" + id + "' must be a transported species in kg/m3 (salinity in kg/m3, about PSU)"; return false;
+        }
+    }
     if (!endText.empty()) {
         double day;
         if (startText.empty()) { message = "end_datetime needs start_datetime"; return false; }
@@ -501,6 +519,13 @@ bool FVQualComponent::readReservoirArguments(std::string &message)
                                    std::pair{"background_diffusivity_m2_s",m_options.backgroundDiffusivity},
                                    std::pair{"convective_mixing_m2_s",m_options.convectiveMixing}})
         if (value<0) { message=std::string(id)+" must be nonnegative"; return false; }
+    const std::string closure=(*m_closureArgument)[0];
+    if (closure!="richardson" && closure!="k-epsilon") { message="vertical_mixing_closure must be richardson or k-epsilon, not '"+closure+"'"; return false; }
+    m_options.useTurbulenceClosure=closure=="k-epsilon";
+    // The two-equation closure replaces the Richardson one, so its coefficients would do nothing.
+    if (m_options.useTurbulenceClosure)
+        for (const char *id : {"neutral_viscosity_m2_s","background_viscosity_m2_s","background_diffusivity_m2_s","convective_mixing_m2_s"})
+            if (m_settings.at(id)->supplied) { message=std::string(id)+" sets the Richardson closure, which vertical_mixing_closure k-epsilon replaces"; return false; }
     auto &sigma=*m_settings.at("sigma_interfaces");
     m_sigma = Mesh::SigmaSpec{}; m_sigma.layerCount=m_layerCount;
     if (sigma.supplied) {
